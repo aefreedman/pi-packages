@@ -1,0 +1,45 @@
+# Child package repos are independent Git repositories.
+# The parent coordination repo should not track them as content or gitlinks.
+/pi-capability-registry/
+/pi-codecks/
+/pi-codex-connectors/
+/pi-compound-game-dev/
+/pi-configurator/
+/pi-game-dev/
+/pi-project-artifacts/
+/pi-file-discovery/
+/pi-workflow/
+/pi-extras/
+/pi-agents/
+/pi-themes/
+/pi-unity/
+/pi-unity-docs/
+/pi-markdown-utility/
+/pi-onepassword/
+/pi-safety-rails/
+/pi-plastic/
+/pi-project-management/
+/pi-qmk-led-notifier/
+/pi-subagents/
+/pi-skill-evals/
+/pi-wezterm-tab-notifier/
+/pi-wezterm-tools/
+/pi-package-references/
+/pi-package-development/
+
+# Local-only coordination data
+/archive/
+/package-inventory.json
+/.pi/settings.json
+/docs/Plans.base
+
+# Local/generated files
+*.log
+*.tmp
+*.code-workspace
+/.compound-game-dev/*
+/.pi-project-artifacts/
+/.pi/git/
+/.pi/pi-configurator/
+/NUL
+.obsidian/
