@@ -1,10 +1,10 @@
 ---
-title: "Harden pi-plastic Diff Workflows — Implementation Plan"
-status: "complete"
+title: Harden pi-plastic Diff Workflows — Implementation Plan
+status: done
 packages:
-  - "pi-plastic"
+  - pi-plastic
 tags:
-  - "fix"
+  - fix
 ---
 # Harden pi-plastic Diff Workflows — Implementation Plan
 
