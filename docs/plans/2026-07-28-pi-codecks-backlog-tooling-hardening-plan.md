@@ -1,6 +1,6 @@
 ---
 title: "pi-codecks Backlog Tooling Hardening — Implementation Plan"
-status: "in_progress"
+status: "done"
 packages:
   - "pi-codecks"
 tags:
@@ -10,15 +10,18 @@ tags:
 
 ## Status
 
-First bounded implementation slice complete on feature branch `feature/backlog-tooling-hardening-slice-1`. Unit tests and `npm pack --dry-run --json` pass. Identifier investigation, compact verification responses, live Test Deck evaluation, and any bounded persisted-verification design remain pending or evidence-gated.
+**Closed as a superseded implementation plan.** This document is retained as historical design context and is no longer an active tracker. Unchecked boxes and incomplete gates below describe the original proposal, not current commitments.
 
-Implementation commits:
+The first slice's history was rewritten/squashed and its principal outcomes landed on `pi-codecks` `main` in `84ab9ea` (`Harden Codecks workflows and simplify bulk create`), then shipped in `v0.9.0`. Release `v0.9.1` (`d514c9d`) added cancellation, rate-limit continuation safety, bulk progress, and streamlined task guidance. The original feature-branch commits (`a2bab1c`, `4f3191c`, and `06cf43a`) are therefore historical references rather than ancestors of current `main`.
 
-- `a2bab1c` — mutation validation, source-labeled results, and sequential outcome hardening;
-- `4f3191c` — structured Deck retrieval and public-reference registration; and
-- `06cf43a` — Unreleased changelog entries.
+Landed outcomes include corrupt-text rejection, explicit sequential certainty states, source-labeled mutation results, structured Deck retrieval and routing, conditional package-reference registration, compact bulk-apply responses, opt-in identity verification, and later operational reliability hardening.
 
-This document is self-contained: implementation requires knowledge of Codecks and this package only. No access to the planning workspace or originating agent session is required.
+Two proposals were deliberately narrowed rather than completed as originally written:
+
+- broad persisted verification became zero-read-by-default with opt-in, non-retrying identity-only verification; and
+- broad assignee/display-name resolution was not adopted; callers use strict IDs obtained through user lookup.
+
+Potential follow-up work is listed in the closure section at the end. It requires a new scoped plan or issue before implementation.
 
 ## Package context
 
@@ -103,7 +106,7 @@ Implement only the behavior justified by those fixtures and API observations.
 
 ## Implementation phases
 
-### Phase 1 — Reproduce and classify the observed identifier failures — pending
+### Phase 1 — Reproduce and classify the observed identifier failures — not completed before closure
 
 Before changing accepted identifiers, add fixtures for the exact Deck and assignee representations observed in the failed bulk-create dry runs. Mock the Codecks query shapes and entity maps used by the current resolvers.
 
@@ -187,11 +190,13 @@ Update `codecks_tool_search` so read intent activates `codecks_deck_get`, while 
 
 Register a public package reference for the installed package and test the actual registered package name/path used by `read_package_reference`.
 
-**Gate:** [ ] Mocked Deck retrieval, read-versus-update routing, registration contracts, and tarball inclusion pass. End-to-end public-reference retrieval remains blocked on availability of the separate package-reference runtime.
+**Gate:** [x] Mocked Deck retrieval, read-versus-update routing, registration contracts, and tarball inclusion pass. End-to-end public-reference retrieval was deferred because the separate package-reference runtime remains optional.
 
-### Phase 6 — Add compact verification responses — pending
+### Phase 6 — Add compact verification responses — superseded
 
-Extend `codecks_card_search` with a compact verification/fingerprint response mode. The response should contain only caller-requested output fields plus:
+This proposal was not carried forward. Later tooling favored direct specialized operations, compact operation results, explicit certainty/completeness metadata, and optional targeted verification over a caller-maintained search/fingerprint handshake. Reconsider it only if a concrete consumer demonstrates reconciliation overhead that existing compact search and exact retrieval cannot address.
+
+The original proposal would have extended `codecks_card_search` with a compact verification/fingerprint response mode. The response should contain only caller-requested output fields plus:
 
 - match and returned counts;
 - completeness, pagination exhaustion, scanned count, and truncation reason;
@@ -205,13 +210,13 @@ Keep detailed mode for human inspection. Avoid project-specific marker semantics
 
 **Gate:** an archived-inclusive exact query can return compact membership and fingerprint evidence with explicit completeness guarantees, without returning complete card bodies.
 
-### Phase 7 — Capability guidance and reference documentation — partially complete
+### Phase 7 — Capability guidance and reference documentation — closed partially complete
 
 Update package tool descriptions, `using-codecks` skill guidance, and registered package references.
 
 - [ ] Document accepted identifiers per field with examples after Phase 1 establishes evidence-backed forms.
 - [x] Explain normalized dry-run/apply behavior and source-labeled results.
-- [ ] Recommend compact search/fingerprint mode for external state machines after Phase 6 exists.
+- [x] Superseded the proposed search/fingerprint handshake with operation-first guidance and targeted verification.
 - [x] Explain result certainty and indeterminate recovery.
 - [x] Route Deck reads to `codecks_deck_get`.
 - [ ] Prove installed-package `read_package_reference` retrieval; the owner contract and packaged reference exist, but runtime availability is unresolved.
@@ -219,7 +224,7 @@ Update package tool descriptions, `using-codecks` skill guidance, and registered
 
 **Gate:** a fresh agent can select the correct tools and identifier forms from capability guidance alone.
 
-### Phase 8 — Telemetry and regression tests — first-slice regression coverage complete; broader evaluation pending
+### Phase 8 — Telemetry and regression tests — first-slice coverage complete; broader evaluation not completed before closure
 
 Add package tests and lightweight operation metadata for:
 
@@ -293,8 +298,17 @@ For the five-parent/five-child generic Test Deck evaluation:
 - Do not add paid-plan or Journey behavior to the core workflow.
 - Do not expose credentials, unrestricted account scans, or archive/delete operations.
 
-## Definition of done
+## Closure and remaining follow-up candidates
 
-Current completion: the first bounded slice is implemented and validated on its feature branch. Fail-closed corrupt-text validation, explicit failed/indeterminate/definitely-unsent outcomes, source-labeled mutation results, structured Deck retrieval, capability routing, and package-reference registration contracts are complete.
+This plan is done because its implementation-tracking role was superseded by the released `v0.9.0`/`v0.9.1` contracts, not because every original proposal was implemented. The current package contract and changelog are authoritative.
 
-The full plan is done when `pi-codecks` also has evidence-backed resolution findings for the originating identifiers, compact exact-search evidence, completed compatibility guidance, an end-to-end readable installed package reference, and the approved Test Deck evaluation. Automatic persisted verification and broader identity forms may remain explicitly deferred when API evidence does not justify them.
+No high-value incomplete work remains from this plan. Compact exact-search fingerprints are superseded: their canonical search/store/requery/compare workflow would add handshaking and state management that conflicts with the later operation-first tooling direction.
+
+Evidence-gated follow-up candidates:
+
+- recover and classify the exact rejected Deck and assignee identifiers only if the original inputs become available or a current failure reproduces the gap; do not broaden resolution speculatively;
+- prove `read_package_reference` end to end when the optional runtime is installed;
+- add external-caller migration/deprecation notes if a supported consumer still depends on the detailed schema-v1 envelope; and
+- run the original five-parent/five-child Test Deck evaluation only if it answers a current decision not already covered by protected live integration.
+
+Automatic full-field persisted verification, broad identity resolution, and search-fingerprint reconciliation remain intentionally deferred or superseded. Any candidate above should be opened as new work with current acceptance criteria rather than reopening this plan.
