@@ -260,6 +260,8 @@ Project-local configuration may select a known integration profile or non-secret
 
 **Exit criteria:** no package documentation describes lexical filtering, reference syntax, or user-level configuration as an OS security boundary.
 
+**Progress (2026-08-09): complete.** The obsolete ambient plaintext helper and legacy allowlist authorization claim are gone. The Bash guard now blocks only obvious command text mentioning `op` or `op://` and is documented as bypassable accidental-use prevention with possible false positives. Current documentation distinguishes references from resolved plaintext, service-account grants from package checks, trusted integration code from model-facing tools, and user-level configuration from OS isolation. Migration guidance explicitly provides an integration-author recipe rather than a nonexistent drop-in raw-reader replacement, keeps legacy consumers in place until operation-specific adapters exist, and never asks users to reveal or persist credentials.
+
 ### Phase 5 — Validation and release readiness
 
 1. Run deterministic package and extension-harness tests.
@@ -340,4 +342,4 @@ The rebuild must not ship if:
 
 ## Recommended Next Action
 
-Proceed to Phase 4 by removing remaining legacy authorization claims and stale configuration guidance, documenting the trusted-extension threat model and Bash guard limitations consistently, and adding non-destructive migration guidance. Preserve the deterministic fake boundary and separate Codecks-owned read-only consumer contract; do not expose a model-facing raw-secret or fake-service tool.
+Proceed to Phase 5 with deterministic extension, behavioral, packed-consumer, secret-scan, and tarball validation from each package manifest root. Reconcile the acceptance checklist against exact evidence, update only `## Unreleased`, and keep live account validation optional and separately authorized. Do not publish, push, or bump versions as part of implementation validation.
