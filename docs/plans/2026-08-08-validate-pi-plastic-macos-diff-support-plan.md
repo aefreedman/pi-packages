@@ -1,6 +1,6 @@
 ---
 title: "Validate pi-plastic macOS Diff and Patch Support — Implementation Plan"
-status: "blocked"
+status: "complete"
 packages:
   - "pi-plastic"
 tags:
@@ -12,7 +12,7 @@ tags:
 
 ## Status
 
-Blocked on the final Windows regression rerun. The macOS implementation and validation run completed on 2026-08-08, including the Plastic-backed fixture matrix, evidence-driven fixes, full Mac package tests, and package inspection. The same final changes still require the plan-mandated Windows regression before this plan can be marked complete.
+Complete. The macOS implementation and validation run completed on 2026-08-08, including the Plastic-backed fixture matrix, evidence-driven fixes, full Mac package tests, and package inspection. The final Windows regression passed on 2026-08-09 against package commit `a209ac7`, closing the cross-platform gate.
 
 ## Scope and repositories
 
@@ -170,34 +170,34 @@ Use package-owned temporary directories under the actual macOS temp root, common
 
 ### Windows regression
 
-- [ ] Run focused platform-contract and changed-path tests on Windows.
-- [ ] Run full `npm test`, `git diff --check`, and `npm pack --dry-run` from `<workspace-root>\pi-plastic`.
-- [ ] Re-run representative Windows text, Unicode, added-empty, failed-output cleanup, and patch cases.
-- [ ] Confirm the Windows Plastic sandbox remains clean and unrelated state is untouched.
+- [x] Run focused platform-contract and changed-path tests on Windows.
+- [x] Run full `npm test`, `git diff --check`, and `npm pack --dry-run` from `<workspace-root>\pi-plastic`.
+- [x] Re-run representative Windows text, Unicode, added-empty, failed-output cleanup, and patch cases.
+- [x] Confirm the Windows Plastic sandbox remains clean and unrelated state is untouched.
 
 ### Completion record
 
-- [ ] Record exact Mac hardware architecture, macOS, Node, Plastic CLI, filesystem, text backend, and patch backend versions in this workspace plan.
-- [ ] State the validated Mac support boundary in public package documentation.
-- [ ] Mark this plan complete only after both the final Mac run and Windows regression pass.
+- [x] Record exact Mac hardware architecture, macOS, Node, Plastic CLI, filesystem, text backend, and patch backend versions in this workspace plan.
+- [x] State the validated Mac support boundary in public package documentation.
+- [x] Mark this plan complete only after both the final Mac run and Windows regression pass.
 
 **Gate:** Mac and Windows validation pass against the same documented public behavior, with intentional platform-specific executable metadata called out explicitly.
 
 ## Validation checklist
 
-- [ ] Prerequisite checks do not install or persist configuration without explicit authorization.
-- [ ] BSD-versus-GNU backend identity and capability are proven rather than inferred.
-- [ ] Text diff and Plastic patch executable requirements are evaluated separately.
-- [ ] `/private/var` temporary paths, spaces, and Unicode work without leaking physical paths.
-- [ ] LF/CRLF handling has no backend warning noise beyond documented policy.
-- [ ] Unity YAML remains text and genuine binary data remains explicit.
-- [ ] Historical materialization and failure cleanup pass.
-- [ ] Added-empty, unchanged, changed, binary, truncated, empty patch, successful patch, and failed patch outcomes remain distinguishable.
-- [ ] Atomic no-overwrite patch publication works on the tested Mac filesystem.
-- [ ] No tested operation launches a GUI.
-- [ ] Mac package tests and sandbox matrix pass.
-- [ ] Windows regression tests and sandbox checks pass afterward.
-- [ ] Packed contents are public and free of sensitive machine data.
+- [x] Prerequisite checks do not install or persist configuration without explicit authorization.
+- [x] BSD-versus-GNU backend identity and capability are proven rather than inferred.
+- [x] Text diff and Plastic patch executable requirements are evaluated separately.
+- [x] `/private/var` temporary paths, spaces, and Unicode work without leaking physical paths.
+- [x] LF/CRLF handling has no backend warning noise beyond documented policy.
+- [x] Unity YAML remains text and genuine binary data remains explicit.
+- [x] Historical materialization and failure cleanup pass.
+- [x] Added-empty, unchanged, changed, binary, truncated, empty patch, successful patch, and failed patch outcomes remain distinguishable.
+- [x] Atomic no-overwrite patch publication works on the tested Mac filesystem.
+- [x] No tested operation launches a GUI.
+- [x] Mac package tests and sandbox matrix pass.
+- [x] Windows regression tests and sandbox checks pass afterward.
+- [x] Packed contents are public and free of sensitive machine data.
 
 ## 2026-08-08 validation record
 
@@ -220,9 +220,16 @@ Use package-owned temporary directories under the actual macOS temp root, common
 - Final Mac `npm test`, focused tests, `git diff --check`, and inspected `npm pack --dry-run` passed. No GUI diff command was launched, and the Plastic sandbox was left clean.
 - One Sol/high review was completed. Must-fix documentation consistency and canonical temporary-path redaction findings were implemented by Terra/high and the focused test plus full `npm test` passed afterward.
 
-### Open gates and deferrals
+### Windows regression closeout
 
-- **Blocking:** run the focused and full Windows regressions against these final changes, followed by Windows `git diff --check` and `npm pack --dry-run`. Until that occurs, the cross-platform gate and completion checklist remain open.
+- Windows 11, Node 24.13.0, npm 11.6.2, and Plastic CLI 11.0.16.10330 validated package commit `a209ac7`.
+- Focused patch, process-lifecycle, diff-workflow, and workspace-diff tests passed, followed by the full `npm test`, `git diff --check`, and inspected `npm pack --dry-run` (29 files, 85.6 kB packed).
+- The controlled Plastic sandbox rerun passed representative changed text, Unicode text, added-empty, bounded selected workspace diff, failed patch-output cleanup, and successful file-backed patch generation with Git's `diff.exe` as the independently configured Windows text and patch backend.
+- The sandbox was restored clean to `/main` at changeset 2. No GUI diff command ran, no test fixture was checked in, and unrelated state was not touched.
+
+### Remaining non-blocking deferrals
+
+- Plastic CLI 11.0.16.10330 rendered the pending Unicode filename with replacement characters in whole-workspace status output on this Windows host. Focused `plastic_diffFile` Unicode comparison passed with the requested logical path and content intact, while a mixed selected `plastic_workspaceDiff` batch did not retain the Unicode status record. This pre-existing CLI/status-encoding limitation did not regress the focused Unicode or ASCII selected-workspace contracts validated here, but Unicode batch selection remains unclaimed pending a separate encoding fix.
 - `gdiff` was absent, but GNU Diffutils 3.12 was available as the PATH-resolved `diff`; runtime selection is capability-based rather than filename- or architecture-based.
 - A two-spec child-branch-to-`/main` patch request was rejected by this Plastic CLI even though the branch existed. Standalone exact-branch `clean=true` and `integration=true` succeeded. Two-spec patch behavior remains unsupported/documented rather than blocking the validated standalone workflow.
 - The repository's generic `npm run test:live` assumes `/main` and therefore is not suitable on the required dedicated child branch; equivalent typed live matrix checks were run directly. This test-harness limitation is deferred rather than weakening the branch-safety requirement.
