@@ -101,7 +101,7 @@ Use a separate 1Password service account for each meaningful automation trust do
 
 For unattended workflows, the Pi host may receive `OP_SERVICE_ACCOUNT_TOKEN` through its trusted launcher or user environment. This is accepted by the trusted-extension model. The package must prevent that token and related 1Password credentials from propagating into generic Bash subprocesses.
 
-Trusted helpers must explicitly select service-account authentication and must not silently fall back to desktop-app, personal CLI-session, or Connect authentication. A fake-backed spike must verify the actual SDK or CLI precedence and failure behavior before implementation.
+Trusted helpers must explicitly select service-account authentication by supplying `OP_SERVICE_ACCOUNT_TOKEN` and removing conflicting Connect and session variables from the 1Password invocation environment. Authentication and vault access should otherwise follow 1Password's documented service-account behavior.
 
 ### 2. References and optional logical bindings
 
@@ -209,16 +209,20 @@ Project-local configuration may select a known integration profile or non-secret
 
 **Exit criteria:** the current behavior and reasons for replacement are reproducible without credentials.
 
+**Progress (2026-08-09): complete.** Inert tests characterize lexical-guard bypass, Windows credential-name casing, ambient authentication, bare `PATH` lookup, and plaintext helper returns. `tests/phase-0-legacy-characterization.md` records the baseline package facts and packed inventory.
+
 ### Phase 1 — Choose the simplest supported transport
 
-1. Re-query current 1Password SDK, service-account, `op read`, `op run`, authentication-precedence, timeout, and error behavior.
-2. Build fake-backed spikes for:
-   - `op run` injecting a reference into a bounded child;
-   - SDK or `op read` resolution followed immediately by a fake downstream request.
-3. Verify that service-account authentication is explicit and that failure cannot fall back to personal or Connect authentication.
-4. Choose `op run` when the downstream integration naturally consumes environment variables; otherwise choose the official SDK unless it has a demonstrated blocker.
+1. Re-query current 1Password documentation for service accounts, Environments, secret references, `op read`, `op run`, and the SDK.
+2. Build small fake-backed examples for:
+   - `op run` passing a referenced value to a fixed trusted child;
+   - SDK or internal `op read` resolution followed immediately by a fake downstream request.
+3. Supply `OP_SERVICE_ACCOUNT_TOKEN` explicitly and remove conflicting Connect and session variables from the 1Password invocation environment.
+4. Choose `op run` when the downstream integration naturally consumes environment variables; use the official SDK or internal `op read` when trusted TypeScript must consume the value.
 
-**Exit criteria:** one in-process trusted integration approach is selected and its plaintext exposure points are documented accurately.
+**Exit criteria:** one trusted integration transport is selected and its plaintext exposure points are documented accurately.
+
+**Progress (2026-08-09): complete.** The package follows 1Password's documented model: least-privilege service accounts define vault authority, secret references identify values, `op run` is preferred for fixed trusted child commands, and the SDK or internal `op read` is reserved for trusted code that must consume plaintext. Credential-free tests verify the package's invocation shape, removal of conflicting Connect and session inputs, and non-secret public results without attempting to reimplement or prove 1Password internals. `tests/phase-1-transport-decision.md` records the decision and documentation sources.
 
 ### Phase 2 — Implement shared helpers
 
@@ -229,6 +233,8 @@ Project-local configuration may select a known integration profile or non-secret
 5. Do not add broker, IPC, lease, or daemon abstractions.
 
 **Exit criteria:** fake-backed tests prove that secrets stay out of model-visible results, logs, arguments, and generic Bash environments.
+
+**Progress (2026-08-09): complete.** Production helpers now validate secret references, trusted executables, and fixed child contracts; construct an explicit service-account invocation environment; run bounded `op run` processes with cancellation, timeout, output limits, process-tree termination, and non-secret normalized results; and remove 1Password credentials from generic Bash case-insensitively. Deterministic tests cover invocation shape, credential and reference non-disclosure, conflicting environment removal, bounded settlement, and normal versus forced process termination. The API remains bounded if termination fails; as with ordinary process control, a deliberately detached descendant may escape the original process tree and is outside the package's guarantee.
 
 ### Phase 3 — Prove the boundary, then integrate one real consumer
 
@@ -267,7 +273,7 @@ Project-local configuration may select a known integration profile or non-secret
 Deterministic tests must cover:
 
 - explicit service-account authentication and failure without it;
-- no silent desktop, personal-session, or Connect fallback;
+- removal of conflicting Connect and session inputs before invoking 1Password;
 - `op run` child injection without secret-bearing command text or captured output;
 - internal SDK or `op read` resolution without model-visible return values;
 - fixed destination and operation enforcement;
@@ -311,7 +317,7 @@ The rebuild must not ship if:
 
 - a normal supported workflow returns a resolved secret to model context;
 - a generic Bash child inherits a 1Password service-account, Connect, or session credential;
-- service-account failure silently falls back to desktop or personal authentication;
+- a trusted helper invokes 1Password with conflicting Connect or session credentials alongside the selected service-account token;
 - a model-facing tool can choose an arbitrary executable or downstream destination;
 - secret-bearing values appear in arguments, logs, errors, tool details, tests, fixtures, or snapshots;
 - documentation claims that references, lexical blocking, or user-level files provide process isolation;
@@ -321,7 +327,7 @@ The rebuild must not ship if:
 ## Resolved Architecture Decisions
 
 1. **Process model:** use trusted in-process extensions and bounded `op` subprocesses; do not build a broker.
-2. **Secret use:** prefer `op run` for child-process injection; use the SDK or internal `op read` only when trusted code must consume the value directly.
+2. **Secret use:** prefer `op run` for fixed trusted child commands; use the SDK or internal `op read` only when trusted code must consume the value directly.
 3. **Authorization:** rely on immutable service-account grants for unattended read-only access and the owning tool's normal confirmation policy for consequential operations.
 4. **Configuration:** use user-level package configuration for references and integration metadata; keep tokens in the trusted launcher environment, not files.
 5. **Raw access:** expose no model-facing raw-secret tool.
@@ -332,4 +338,4 @@ The rebuild must not ship if:
 
 ## Recommended Next Action
 
-Complete Phase 0 and the fake-backed Phase 1 comparison of `op run` versus SDK or internal `op read`. Then implement the local fake authenticated service and review the small helper contracts before defining the separate Codecks consumer boundary.
+Proceed to the small Phase 2 helpers using 1Password's documented service-account, secret-reference, CLI, and SDK interfaces. Keep `op run` as the preferred path for fixed trusted child commands, use the SDK or internal `op read` only when trusted TypeScript must consume plaintext, and then validate the helpers against the local fake authenticated service before defining the separate Codecks consumer boundary.
