@@ -1,6 +1,6 @@
 ---
 title: "Validate pi-plastic macOS Diff and Patch Support — Implementation Plan"
-status: "pending"
+status: "blocked"
 packages:
   - "pi-plastic"
 tags:
@@ -12,7 +12,7 @@ tags:
 
 ## Status
 
-Pending. Windows implementation and validation are complete. This plan owns the previously deferred user-operated macOS compatibility checks and any evidence-driven portability fixes. It does not block closure of the completed Windows hardening plan and does not claim macOS support until every applicable gate below passes.
+Blocked on the final Windows regression rerun. The macOS implementation and validation run completed on 2026-08-08, including the Plastic-backed fixture matrix, evidence-driven fixes, full Mac package tests, and package inspection. The same final changes still require the plan-mandated Windows regression before this plan can be marked complete.
 
 ## Scope and repositories
 
@@ -198,6 +198,34 @@ Use package-owned temporary directories under the actual macOS temp root, common
 - [ ] Mac package tests and sandbox matrix pass.
 - [ ] Windows regression tests and sandbox checks pass afterward.
 - [ ] Packed contents are public and free of sensitive machine data.
+
+## 2026-08-08 validation record
+
+### Tested environment
+
+- Apple Silicon (`arm64`), macOS 26.3, APFS for both package and temporary storage.
+- Node 26.7.0 and npm 11.19.0; the package requires Node `>=22.19.0`.
+- Plastic CLI 11.0.16.10275.
+- Package Git branch: `validate/macos-diff-support` (not `main`).
+- Dedicated clean Plastic branch: `/main/pi-plastic-macos-validation-2026-08-08`; fixture baseline and revisions were committed through changeset 12, and the workspace was left clean on that branch.
+- PATH-resolved `/opt/homebrew/bin/diff`: GNU Diffutils 3.12. Apple BSD `/usr/bin/diff` was tested separately. No software was installed and no persistent configuration was changed.
+
+### Completed evidence
+
+- Apple BSD `diff` passed package text-only diff workflows, including unchanged/changed exits and recursive comparisons, but rejected Plastic 11's `cm patch` `--binary` contract. GNU Diffutils 3.12 passed both typed text diffs and Plastic patch generation. Text and patch executable guidance is therefore intentionally separate.
+- The controlled Plastic matrix covered changed, space/Unicode, CRLF, unchanged, added-empty, moved, deleted, private, Unity YAML, binary, large/truncated, historical, selected/all-workspace, invalid-revision cleanup, and the direct-diff guard.
+- Patch validation covered empty and changed results, explicit transactional output, GNU patch dry-run, binary/deletion/move output, and standalone exact-branch `clean=true` plus `integration=true`. On this Plastic version moves were represented as delete/add records.
+- APFS tests passed atomic hard-link publication, no-overwrite races, missing-parent preflight, Unicode/space paths, zero-byte rejection for requested output, and staging cleanup. Diagnostics now redact lexical and canonical macOS temporary paths.
+- Evidence-driven package changes add the BSD `--binary` diagnostic, reject ambiguous zero-byte requested patch files, add filesystem regressions, and update README, skill routing/references, troubleshooting, and `## Unreleased` without a version bump.
+- Final Mac `npm test`, focused tests, `git diff --check`, and inspected `npm pack --dry-run` passed. No GUI diff command was launched, and the Plastic sandbox was left clean.
+- One Sol/high review was completed. Must-fix documentation consistency and canonical temporary-path redaction findings were implemented by Terra/high and the focused test plus full `npm test` passed afterward.
+
+### Open gates and deferrals
+
+- **Blocking:** run the focused and full Windows regressions against these final changes, followed by Windows `git diff --check` and `npm pack --dry-run`. Until that occurs, the cross-platform gate and completion checklist remain open.
+- `gdiff` was absent, but GNU Diffutils 3.12 was available as the PATH-resolved `diff`; runtime selection is capability-based rather than filename- or architecture-based.
+- A two-spec child-branch-to-`/main` patch request was rejected by this Plastic CLI even though the branch existed. Standalone exact-branch `clean=true` and `integration=true` succeeded. Two-spec patch behavior remains unsupported/documented rather than blocking the validated standalone workflow.
+- The repository's generic `npm run test:live` assumes `/main` and therefore is not suitable on the required dedicated child branch; equivalent typed live matrix checks were run directly. This test-harness limitation is deferred rather than weakening the branch-safety requirement.
 
 ## Out of scope
 
