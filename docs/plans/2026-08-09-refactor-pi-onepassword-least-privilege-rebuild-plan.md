@@ -248,6 +248,8 @@ Project-local configuration may select a known integration profile or non-secret
 
 **Exit criteria:** the deterministic fake-backed operation passes without exposing the secret, and the real-consumer contract is defined independently of those core tests.
 
+**Progress (2026-08-09): Phase 3A complete; Phase 3B remains.** A package-owned operation now uses the production bounded `op run` helper to call one literal loopback `GET /v1/identity` endpoint through a fake `op` resolver and inert sentinel credential. It returns only category, status class, and bounded timing. Deterministic tests cover successful authentication, rejection, missing service-account configuration, malformed and oversized responses, timeout, cancellation, adversarial error content, fixed-destination enforcement, and non-disclosure through results, errors, arguments, traces, and generic Bash. No model-facing tool is registered for this fake-only proof. The separate read-only Codecks consumer contract remains to be defined before Phase 3 is complete.
+
 ### Phase 4 — Remove misleading legacy behavior
 
 1. Remove or replace `extensions/shared/onepassword-read.ts`; do not preserve its ambient-identity API as public compatibility.
@@ -338,4 +340,4 @@ The rebuild must not ship if:
 
 ## Recommended Next Action
 
-Proceed to the small Phase 2 helpers using 1Password's documented service-account, secret-reference, CLI, and SDK interfaces. Keep `op run` as the preferred path for fixed trusted child commands, use the SDK or internal `op read` only when trusted TypeScript must consume plaintext, and then validate the helpers against the local fake authenticated service before defining the separate Codecks consumer boundary.
+Proceed to Phase 3B by defining the separate fixed read-only Codecks consumer contract and its package ownership without requiring live credentials. Keep the fake authenticated service as the deterministic boundary proof; do not turn it into a general HTTP bearer client or expose it as a model-facing fake tool. After the Codecks contract is documented and fake-backed, complete the remaining legacy cleanup and migration guidance in Phase 4.
