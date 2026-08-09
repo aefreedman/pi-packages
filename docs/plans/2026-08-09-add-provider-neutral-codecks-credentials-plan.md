@@ -72,7 +72,6 @@ type CodecksCredentialRequest = Readonly<{
 type CodecksCredential = Readonly<{
   token: string;
   providerId: string;
-  expiresAt?: number;
 }>;
 
 interface CodecksCredentialProvider {
@@ -94,6 +93,8 @@ When `CODECKS_CREDENTIAL_PROVIDER` is absent or set to `environment`, preserve c
 
 Existing environment-only users must not need `pi-onepassword`, a helper module, or new configuration. Existing missing-account, missing-token, invalid-profile, and unsupported-reference failures must remain actionable and credential-free.
 
+This compatibility path is intentionally less isolated: its token is ambient within the Pi process and may be inherited by generic subprocesses. Do not add Codecks-specific sanitization to `pi-onepassword`; that would couple the packages without creating a provider-neutral isolation boundary. Users who need narrower credential exposure should select an external helper.
+
 `TOKEN_REF` and `TOKEN_OP_REF` remain unsupported by the Codecks core. A credential-manager adapter owns its own reference configuration instead of teaching `pi-codecks` manager-specific syntax.
 
 ### 3. Explicit external-helper provider
@@ -103,7 +104,7 @@ When `CODECKS_CREDENTIAL_PROVIDER=external-helper`, trusted user or launcher con
 Use a small versioned protocol:
 
 - send non-secret request metadata such as protocol version, service name, account, and optional profile over bounded stdin;
-- receive one bounded structured response containing the credential and optional expiry metadata over stdout;
+- receive exactly one bounded `{"version":1,"credential":"..."}` response over stdout;
 - never place the credential in argv, inherited Codecks token variables, stderr, diagnostics, or persisted files;
 - cap runtime, stdout, and stderr; discard helper stderr from public errors;
 - reject extra output, malformed JSON, unsupported versions, empty credentials, oversized responses, and nonzero exits with fixed redacted categories;
@@ -111,7 +112,7 @@ Use a small versioned protocol:
 
 A configured external helper is authoritative. If it fails, `pi-codecks` must not silently fall back to ambient environment credentials. Users choose the environment provider explicitly or by default when no provider is configured.
 
-The helper path is trusted configuration, not authorization or an OS isolation boundary. It must be absolute and must never be accepted through a model-facing tool parameter.
+The helper path is trusted configuration, not authorization or an OS isolation boundary. It must be absolute and must never be accepted through a model-facing tool parameter. The first implementation does not discover installed packages or infer adapters. Each adapter publishes a stable package-relative helper path and its own setup guidance; users or trusted launchers resolve that path to an absolute value.
 
 ### 4. Manager-specific adapters remain separate
 
@@ -123,9 +124,9 @@ The neutral helper protocol returns a credential to trusted `pi-codecks` memory 
 
 ### 5. Resolution lifetime
 
-Do not resolve a helper credential once for every low-level GraphQL request without measuring the effect. Phase 1 must characterize how many authenticated requests a representative top-level Codecks tool performs and the latency of the 1Password adapter.
+Resolve credentials lazily once per top-level Codecks tool operation. Extend the existing `AsyncLocalStorage<OperationContext>` used by `runWithAbortSignal()` with one shared credential promise. Retries and multi-request work within that operation await the same promise; concurrent callers are naturally deduplicated.
 
-Prefer one resolution per top-level tool operation when the current call structure can carry an authenticated request context cleanly. If that refactor is disproportionate, use a bounded in-memory cache keyed by provider/account/profile, honoring `expiresAt`, clearing on session shutdown/reload, deduplicating concurrent resolution, and never persisting values. The implementation decision and rationale must be recorded before production wiring.
+Do not cache credentials across top-level operations or Pi sessions. This avoids TTL, invalidation, persistence, shutdown cleanup, and token-rotation ambiguity. The operation's existing `AbortSignal` bounds provider resolution, and the credential becomes unreferenced when the operation context is released.
 
 ### 6. Do not use `pi.events` for credential transport
 
@@ -166,8 +167,8 @@ This avoids surprising credential-source changes when an optional package happen
 1. Separate base configuration from credential resolution.
 2. Add the async provider contract and environment provider.
 3. Update authenticated request paths while preserving tool schemas and public results.
-4. Decide and document operation-scoped resolution versus bounded session caching based on characterization evidence.
-5. Keep package loading independent of any optional adapter.
+4. Extend the existing operation context with a lazy shared credential promise so each top-level tool operation resolves at most once.
+5. Keep package loading independent of any optional adapter and add no session-level credential cache.
 
 **Exit criteria:** all existing tests pass through the environment provider, and an isolated packed `pi-codecks` install works with no credential-manager package.
 
@@ -212,7 +213,7 @@ Deterministic tests must cover:
 - absolute helper-module validation and no shell execution;
 - one protocol request and one bounded response;
 - timeout, cancellation, malformed output, extra output, nonzero exit, and size limits;
-- provider resolution concurrency and lifecycle behavior chosen in Phase 1;
+- exactly one lazy provider resolution per top-level operation, including concurrent and multi-request paths, with no cross-operation retention;
 - credential omission from args, public results/details, errors, logs, snapshots, and fixtures;
 - normal Codecks read and mutation policy behavior after async credential resolution;
 - packed `pi-codecks` operation without `pi-onepassword` installed;
@@ -231,15 +232,15 @@ Do not ship if:
 - a credential appears in command arguments, public output, details, diagnostics, logs, session history, tests, or packed examples;
 - helper execution uses a shell or accepts arbitrary arguments;
 - malformed or unavailable optional adapters prevent core package loading;
-- caching persists credentials or retains them beyond the documented bounded lifecycle;
+- credentials are cached across top-level operations or retained after the operation context is released;
 - documentation claims process isolation from trusted extensions or same-user inspection.
 
-## Open Decisions
+## Resolved Decisions
 
-1. **Resolution lifetime:** one provider resolution per top-level tool operation is preferred; confirm whether current request layering can carry an operation-scoped authenticated context without a disproportionate refactor. Otherwise define a short bounded session cache with explicit cleanup and expiry.
-2. **Helper distribution:** confirm the stable packed path and user-facing discovery mechanism for a local or npm-installed adapter module without adding local links or requiring `pi-codecks` to know package-manager layouts.
-3. **Environment exposure:** decide whether `pi-onepassword` should also strip known Codecks token variables from generic Bash as optional defense in depth for users who retain the environment provider. This must not be represented as a provider-neutral authorization boundary.
-4. **Protocol metadata:** decide whether optional expiry is sufficient or whether providers need a non-secret refresh hint. Do not add refresh or lease machinery without a demonstrated adapter requirement.
+1. **Resolution lifetime:** resolve lazily once per top-level tool operation through the existing async operation context. Share one promise across retries and multi-request work; do not add a session cache, TTL, persistence, or cross-operation retention.
+2. **Helper distribution:** require an explicit absolute `.js` or `.mjs` helper path for the first version. Adapters publish stable package-relative paths and setup guidance. Do not auto-discover installed packages or teach `pi-codecks` package-manager layouts.
+3. **Environment exposure:** preserve environment authentication as the default compatibility path and document its ambient-process limitations. Do not add Codecks-specific environment sanitization to `pi-onepassword`; users seeking narrower exposure select the external helper.
+4. **Protocol metadata:** version 1 returns only `{"version":1,"credential":"..."}`. Do not add expiry, refresh hints, leases, automatic re-resolution, or automatic 401 retries. A later version may add metadata only after a demonstrated provider requirement.
 
 ## Acceptance Criteria
 
@@ -257,4 +258,4 @@ Do not ship if:
 
 ## Recommended Next Action
 
-Complete Phase 0 in `pi-codecks`: characterize environment precedence and authenticated request call sites, then write focused tests that preserve the current environment-provider behavior before introducing asynchronous credential resolution. Resolve the operation-scope-versus-cache decision from that evidence before implementing the external-helper protocol.
+Complete Phase 0 in `pi-codecks`: characterize environment precedence and authenticated request call sites, then write focused tests that preserve the current environment-provider behavior before introducing asynchronous credential resolution. Phase 1 should then add the environment provider and one lazy credential promise to the existing operation context before implementing the external-helper protocol.
