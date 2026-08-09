@@ -1,6 +1,6 @@
 ---
 title: "Add Provider-Neutral Codecks Credential Resolution"
-status: "pending"
+status: "in_progress"
 packages:
   - "pi-codecks"
   - "pi-onepassword"
@@ -162,6 +162,8 @@ This avoids surprising credential-source changes when an optional package happen
 
 **Exit criteria:** current compatibility behavior and refactor boundaries are observable before changes.
 
+**Progress (2026-08-09): complete.** Characterization tests now lock direct and profile token precedence, account/profile/API-base behavior, missing-token and invalid-profile errors, `TOKEN_REF`/`TOKEN_OP_REF` rejection, retry sharing, concurrent same-operation and distinct-operation resolution counts, and behavior outside an operation context without live network.
+
 ### Phase 1 — Introduce the provider-neutral core
 
 1. Separate base configuration from credential resolution.
@@ -171,6 +173,8 @@ This avoids surprising credential-source changes when an optional package happen
 5. Keep package loading independent of any optional adapter and add no session-level credential cache.
 
 **Exit criteria:** all existing tests pass through the environment provider, and an isolated packed `pi-codecks` install works with no credential-manager package.
+
+**Progress (2026-08-09): complete.** `pi-codecks` now separates non-secret base configuration from async credential resolution, preserves the environment provider as the absent-selector/default path, fails closed for unsupported selectors, and shares one lazy credential/config promise through the existing operation context with no session cache. Authenticated query, exact-read, dispatch, and upload-signing paths await the provider; URL formatting and velocity cache setup remain credential-free. Full tests, typecheck, packed-manifest validation, neutral packed smoke, and dry-run inventory pass without any adapter package. Implementation commit: `pi-codecks` `443561c`.
 
 ### Phase 2 — Add and harden the external-helper protocol
 
