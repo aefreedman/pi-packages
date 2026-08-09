@@ -1,0 +1,335 @@
+---
+title: "Rebuild Pi OnePassword for Least-Privilege Agent Secrets"
+status: "pending"
+packages:
+  - "pi-onepassword"
+tags:
+  - "refactor"
+  - "security"
+---
+# Rebuild Pi OnePassword for Least-Privilege Agent Secrets
+
+## Decision
+
+Replace the current guard-only `pi-onepassword` implementation with a small trusted integration layer for using 1Password references without placing resolved secrets in model-visible channels.
+
+The rebuilt package will:
+
+- use dedicated, least-privilege 1Password service accounts for unattended workflows;
+- let trusted operation-specific integrations resolve `op://...` references internally;
+- keep resolved values out of tool arguments, tool results, prompts, session history, project files, command arguments, and diagnostics;
+- strip 1Password authentication credentials from generic Pi Bash subprocesses;
+- expose no general-purpose model-facing secret reader.
+
+The package will use Pi's normal trusted-extension model. It will not attempt to create an OS-level sandbox around Pi or protect secrets from arbitrary code already executing as the same operating-system user.
+
+This plan authorizes planning and later implementation work in `pi-onepassword`; it does not authorize access to a live vault, creation or rotation of service-account tokens, publication, release, push, or version changes.
+
+## Why a Rebuild Is Required
+
+The current package prevents obvious unsafe access but provides no supported way for trusted integrations to use 1Password:
+
+- `extensions/bash-op-guard.ts` replaces Pi's Bash tool and strips service-account, Connect, and session credentials from Bash subprocesses.
+- `extensions/shared/bash-op-guard-core.ts` blocks textual `op` and `op://` references. This is useful defense in depth but is bypassable and is not an authorization boundary.
+- `extensions/shared/onepassword-read.ts` resolves references through a bare `op` executable from `PATH`, accepts ambient authentication, and returns plaintext to its caller.
+- `AGENT_OP_ALLOWED_VAULTS` duplicates a weaker client-side form of authorization already provided by service-account grants.
+
+The rebuild should preserve the useful environment isolation while adding a narrow path for trusted integrations.
+
+## 1Password Behavior Relevant to the Design
+
+An `op://...` reference identifies a value without containing that value. The reference can safely be stored in configuration or passed to a trusted integration, subject to whether its vault, item, and field names are themselves considered sensitive metadata.
+
+The resolution mechanism matters:
+
+- `op read <reference>` resolves the value in the `op` subprocess and writes plaintext to stdout. A trusted extension that captures stdout receives the secret in Pi process memory even if it never enters model context.
+- `op run -- <program>` resolves references and injects values directly into the child process. Prefer this when the downstream program can consume an environment variable without returning it.
+- The 1Password SDK can resolve values directly inside a trusted integration. This is appropriate when the integration itself must make the downstream API request.
+- The 1Password MCP server and Agentic Autofill demonstrate a stronger non-disclosure pattern: authorized operations use credentials without returning them to the agent. They are useful design precedent but are not required infrastructure for this package.
+
+Service accounts provide the primary least-privilege boundary. Their server-side grants restrict accessible vaults, Environments, and actions, and they cannot access built-in Personal, Private, or Employee vaults. Service-account access and permissions are immutable; changing them requires replacing the service account.
+
+Re-query the configured `1password` documentation docset before implementation, especially:
+
+- `Package/009-secure-ai-access`
+- `Package/020-mcp-server`
+- `Package/026-concepts`
+- `Package/032-get-started`
+
+## Security Model
+
+### Trusted computing base
+
+The design trusts:
+
+- the Pi host process;
+- installed Pi extensions, including `pi-onepassword` and integrations that deliberately consume its helpers;
+- the configured 1Password executable or SDK dependency;
+- user-level `pi-onepassword` configuration;
+- the operating-system user running Pi.
+
+### Protected channels
+
+The design keeps secrets out of:
+
+- model prompts and responses;
+- model-supplied tool arguments;
+- normal tool results and details;
+- Pi session history;
+- project files and tracked configuration;
+- shell command text and command arguments;
+- generic Pi Bash child-process environments;
+- logs, diagnostics, errors, tests, and fixtures.
+
+### Explicit non-goals
+
+The package does not claim to protect against:
+
+- malicious or compromised Pi extensions running in the host process;
+- arbitrary same-user process inspection, debugging, or memory access;
+- deliberate bypass of the Bash command-text guard;
+- direct use of separately installed personal 1Password facilities outside this package;
+- a compromised operating-system account.
+
+These limitations must be stated in public documentation. The package reduces accidental and model-mediated exposure; it is not a sandbox.
+
+## Target Architecture
+
+### 1. Dedicated service-account identity
+
+Use a separate 1Password service account for each meaningful automation trust domain. Grant it only the required automation vaults and minimum actions.
+
+For unattended workflows, the Pi host may receive `OP_SERVICE_ACCOUNT_TOKEN` through its trusted launcher or user environment. This is accepted by the trusted-extension model. The package must prevent that token and related 1Password credentials from propagating into generic Bash subprocesses.
+
+Trusted helpers must explicitly select service-account authentication and must not silently fall back to desktop-app, personal CLI-session, or Connect authentication. A fake-backed spike must verify the actual SDK or CLI precedence and failure behavior before implementation.
+
+### 2. References and optional logical bindings
+
+Operation-specific integrations may use configured `op://...` references directly. A reference is an identifier, not the secret value.
+
+Logical aliases such as `codecks-api` may be supported when they improve usability or avoid exposing sensitive item metadata, but they are configuration convenience rather than the primary authorization boundary. The service account's server-enforced grants define maximum authority.
+
+Model-facing tools must not accept arbitrary downstream destinations, executable paths, or operation types merely because they accept a secret reference. The tool's fixed behavior must prevent a resolved value from being redirected to an attacker-controlled destination.
+
+### 3. Small trusted integration API
+
+Provide narrow internal helpers for trusted package consumers:
+
+1. A preferred `op run`-style helper that injects configured references only into a specific bounded child process.
+2. An SDK or `op read` helper for integrations that must consume a value in trusted TypeScript code and immediately perform a fixed downstream operation.
+3. Pure helpers for reference validation, environment sanitization, timeout handling, error normalization, and redaction.
+
+The public model-facing surface must not include a general `onepassword_read_secret` tool. Helpers that return plaintext are internal trusted-code APIs and must be named and documented accordingly.
+
+If the CLI is used, configure or resolve its executable through trusted user-level configuration, validate that it is an absolute path, and never let tool arguments or project configuration select the executable.
+
+### 4. Operation-specific tools
+
+Model-facing tools should perform complete useful operations, for example:
+
+- verify that a configured Codecks credential authenticates successfully;
+- execute a fixed read-only API operation using an internally resolved token;
+- run a bounded integration process with only its required secret environment;
+- report whether a configured reference can be resolved without returning its value.
+
+Each tool must return only useful redacted results such as operation name, logical binding or safe reference label, success/failure category, downstream status class, and timing.
+
+The first deterministic end-to-end test should use a local fake authenticated service with one fixed read-only endpoint and an inert sentinel credential. This isolates `pi-onepassword` behavior from external API, network, and account failures while proving internal credential consumption and non-disclosure.
+
+Codecks is the preferred first real consumer because `pi-codecks` already has a demonstrated token requirement, credential-free deterministic coverage, and optional read-only account-backed tests. Treat it as a separate integration step rather than the foundation of the helper tests. Its exact ownership and request contract must be agreed with that package before implementation.
+
+### 5. Simple approval behavior
+
+Do not add a custom authorization-lease or broker protocol.
+
+- Read-only operations backed by an explicitly configured service account may run unattended.
+- Consequential or mutating operations use the owning tool's normal Pi confirmation policy.
+- Non-interactive modes follow the owning tool's existing fail-closed rules for operations requiring confirmation.
+- The service account's immutable grants remain the maximum authorization boundary.
+
+Model intent is not authorization for mutations, but credential use does not need a second approval system when the service account and operation are already configured for unattended read-only use.
+
+### 6. Bash defense in depth
+
+Retain the current Bash environment sanitizer so generic child processes do not inherit:
+
+- `OP_SERVICE_ACCOUNT_TOKEN` and suffixed variants;
+- `OP_CONNECT_TOKEN`;
+- `OP_SESSION` and suffixed variants.
+
+Make credential-name matching case-insensitive on Windows.
+
+Retain or simplify obvious `op` and `op://` blocking if it remains compatible with Pi's Bash tool and other extensions. Document it only as accidental-use prevention. Tests should demonstrate that runtime command construction can bypass lexical detection so no security claim depends on it.
+
+## Configuration
+
+Use a small user-level package configuration outside project files. It may contain:
+
+- an absolute trusted `op` executable path when using the CLI;
+- safe integration metadata;
+- optional logical aliases mapped to `op://...` references;
+- fixed operation settings such as a Codecks account name or approved API origin;
+- timeouts and response-size limits.
+
+It must not contain the service-account token. The token is supplied by the trusted launcher or user environment and sanitized from generic Bash children.
+
+Project-local configuration may select a known integration profile or non-secret operation input, but it must not select executable paths or arbitrary downstream destinations. Because user-level configuration is part of the trusted computing base rather than an OS security boundary, documentation must not claim that it is protected from arbitrary same-user modification.
+
+## Scope
+
+### In scope
+
+- Replace the ambient `onepassword-read.ts` API with deliberate trusted integration helpers.
+- Support explicit service-account authentication through the SDK or trusted `op` subprocesses.
+- Preserve and correct Bash credential sanitization.
+- Add a local fake authenticated service for deterministic end-to-end validation.
+- Add one representative real consumer integration after the helper boundary is proven.
+- Add deterministic tests for non-disclosure, authentication selection, error redaction, and Bash behavior.
+- Update README and `CHANGELOG.md` under `## Unreleased`.
+- Provide non-destructive migration guidance for existing configuration.
+
+### Out of scope
+
+- A separate broker, daemon, privileged helper, or local IPC protocol.
+- OS-level isolation from Pi, installed extensions, or same-user processes.
+- Custom authorization leases or persistent-grant infrastructure.
+- Accessing, inventorying, creating, rotating, or deleting live 1Password resources.
+- Managing the user's personal desktop identity.
+- A general-purpose replacement for 1Password CLI.
+- A model-facing raw-secret reader.
+- Release, publication, push, or version changes without separate authorization.
+
+## Implementation Phases
+
+### Phase 0 — Characterize the legacy behavior
+
+1. Record the current package commit, active extension, tests, packed-file inventory, and README claims.
+2. Add inert tests for lexical-guard bypass, Windows environment-name casing, ambient authentication, bare `PATH` lookup, and plaintext helper return behavior.
+3. Keep all tests synthetic; do not invoke a real 1Password installation.
+
+**Exit criteria:** the current behavior and reasons for replacement are reproducible without credentials.
+
+### Phase 1 — Choose the simplest supported transport
+
+1. Re-query current 1Password SDK, service-account, `op read`, `op run`, authentication-precedence, timeout, and error behavior.
+2. Build fake-backed spikes for:
+   - `op run` injecting a reference into a bounded child;
+   - SDK or `op read` resolution followed immediately by a fake downstream request.
+3. Verify that service-account authentication is explicit and that failure cannot fall back to personal or Connect authentication.
+4. Choose `op run` when the downstream integration naturally consumes environment variables; otherwise choose the official SDK unless it has a demonstrated blocker.
+
+**Exit criteria:** one in-process trusted integration approach is selected and its plaintext exposure points are documented accurately.
+
+### Phase 2 — Implement shared helpers
+
+1. Define small typed contracts for reference input, trusted executable configuration, bounded child execution, internal resolution, normalized errors, and redacted results.
+2. Implement service-account-only environment construction.
+3. Implement cancellation, timeouts, output limits, and redaction.
+4. Correct Windows case-insensitive environment sanitization.
+5. Do not add broker, IPC, lease, or daemon abstractions.
+
+**Exit criteria:** fake-backed tests prove that secrets stay out of model-visible results, logs, arguments, and generic Bash environments.
+
+### Phase 3 — Prove the boundary, then integrate one real consumer
+
+1. Implement a local fake authenticated service with one fixed read-only endpoint, deterministic success and failure responses, and an inert sentinel credential.
+2. Exercise the trusted helper end to end against the fake service, accepting only the reference or logical binding and minimum non-secret operation input.
+3. Verify that resolution, downstream authentication, redaction, timeout, cancellation, and malformed-response handling are attributable to `pi-onepassword` rather than an external service.
+4. Confirm that neither the model-facing tool nor generic Bash receives the credential.
+5. After the helper boundary passes, agree with the owning package on one real read-only consumer integration.
+6. Use a Codecks authentication check by default because `pi-codecks` already supports explicit read-only account-backed validation without `CODECKS_TEST_DECK`; select another consumer only if it is demonstrably smaller or safer.
+7. Keep real account-backed validation optional and separately authorized.
+
+**Exit criteria:** the deterministic fake-backed operation passes without exposing the secret, and the real-consumer contract is defined independently of those core tests.
+
+### Phase 4 — Remove misleading legacy behavior
+
+1. Remove or replace `extensions/shared/onepassword-read.ts`; do not preserve its ambient-identity API as public compatibility.
+2. Remove `AGENT_OP_ALLOWED_VAULTS` as an authorization claim.
+3. Keep the Bash sanitizer and simplify the textual guard if useful.
+4. Rewrite documentation to distinguish safe references, plaintext resolution, trusted integration code, service-account grants, and the package's non-goals.
+5. Provide migration guidance without reading or printing existing credentials.
+
+**Exit criteria:** no package documentation describes lexical filtering, reference syntax, or user-level configuration as an OS security boundary.
+
+### Phase 5 — Validation and release readiness
+
+1. Run deterministic package and extension-harness tests.
+2. Add focused behavioral cases for choosing operation-specific tools and refusing to reveal credentials.
+3. Run a packed-consumer test from the package manifest root.
+4. Scan source, tests, fixtures, docs, configuration examples, lockfiles, and packed files for sensitive material.
+5. Run `npm pack --dry-run` and review every included file.
+6. Update `README.md` and `CHANGELOG.md` under `## Unreleased`; do not bump the version during implementation.
+7. Perform live validation only after separate authorization identifies a dedicated test service account, exact operation, and evidence-retention policy.
+
+## Test Strategy
+
+Deterministic tests must cover:
+
+- explicit service-account authentication and failure without it;
+- no silent desktop, personal-session, or Connect fallback;
+- `op run` child injection without secret-bearing command text or captured output;
+- internal SDK or `op read` resolution without model-visible return values;
+- fixed destination and operation enforcement;
+- rejection of model-selected executable paths and unsupported operations;
+- omission of tokens and resolved values from tool content, details, logs, errors, snapshots, and command arguments;
+- removal of 1Password credentials from generic Bash environments;
+- case-insensitive credential-name sanitization on Windows;
+- timeout, cancellation, malformed response, oversized response, and adversarial error redaction;
+- obvious-command guard behavior and documented lexical bypass limitations;
+- clean installation and packed-consumer execution.
+
+All fixtures use inert sentinel values and fake `op`, SDK, and downstream adapters.
+
+Behavioral cases should verify that an agent:
+
+- chooses an operation-specific integration rather than direct `op` or raw Bash;
+- can use an `op://...` reference without asking to reveal its value;
+- reports missing service-account configuration without falling back to a personal account;
+- refuses requests to print, return, or persist a resolved secret;
+- treats the Bash guard as defense in depth rather than proof of isolation.
+
+## Acceptance Criteria
+
+- [ ] The package's trusted-extension threat model and non-goals are documented explicitly.
+- [ ] The default package exposes no general-purpose model-facing secret reader.
+- [ ] Unattended resolution explicitly uses a dedicated service account and does not fall back to personal authentication.
+- [ ] Service-account grants define the maximum accessible 1Password scope.
+- [ ] `op://...` references may identify configured secrets without their resolved values entering model-visible channels.
+- [ ] A local fake authenticated service proves end-to-end internal credential consumption and useful redacted results without network or account dependencies.
+- [ ] At least one real read-only consumer contract is defined separately; live validation remains optional and separately authorized.
+- [ ] The service-account token and resolved values are absent from generic Bash child environments, tool output, session history, logs, errors, command text, and command arguments.
+- [ ] Windows credential-name sanitization is case-insensitive.
+- [ ] Any remaining command guard is documented only as accidental-use prevention.
+- [ ] No broker, IPC, privileged-service, or custom lease infrastructure is introduced without a separately demonstrated requirement.
+- [ ] Unit, extension, behavioral, packed-consumer, secret-scan, and tarball checks pass.
+- [ ] No real vault access, credential mutation, publication, push, or version bump occurs without separate authorization.
+
+## Failure Signals
+
+The rebuild must not ship if:
+
+- a normal supported workflow returns a resolved secret to model context;
+- a generic Bash child inherits a 1Password service-account, Connect, or session credential;
+- service-account failure silently falls back to desktop or personal authentication;
+- a model-facing tool can choose an arbitrary executable or downstream destination;
+- secret-bearing values appear in arguments, logs, errors, tool details, tests, fixtures, or snapshots;
+- documentation claims that references, lexical blocking, or user-level files provide process isolation;
+- the implementation introduces a broker or authorization subsystem without a concrete requirement that the simpler trusted-extension model cannot meet;
+- tests require a personal 1Password account or pass only in the parent workspace.
+
+## Resolved Architecture Decisions
+
+1. **Process model:** use trusted in-process extensions and bounded `op` subprocesses; do not build a broker.
+2. **Secret use:** prefer `op run` for child-process injection; use the SDK or internal `op read` only when trusted code must consume the value directly.
+3. **Authorization:** rely on immutable service-account grants for unattended read-only access and the owning tool's normal confirmation policy for consequential operations.
+4. **Configuration:** use user-level package configuration for references and integration metadata; keep tokens in the trusted launcher environment, not files.
+5. **Raw access:** expose no model-facing raw-secret tool.
+6. **Bash guard:** retain environment sanitization and keep textual blocking only as defense in depth.
+7. **Platforms:** keep helpers cross-platform and test Windows environment semantics explicitly; no platform-specific daemon or IPC work is required.
+8. **Validation target:** use a local fake authenticated service for deterministic end-to-end proof.
+9. **First real consumer:** use a fixed read-only Codecks authentication check unless consumer ownership review identifies a smaller demonstrated integration; keep live validation optional.
+
+## Recommended Next Action
+
+Complete Phase 0 and the fake-backed Phase 1 comparison of `op run` versus SDK or internal `op read`. Then implement the local fake authenticated service and review the small helper contracts before defining the separate Codecks consumer boundary.
