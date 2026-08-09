@@ -1,8 +1,9 @@
 ---
 title: "Rebuild Pi OnePassword for Least-Privilege Agent Secrets"
-status: "pending"
+status: "complete"
 packages:
   - "pi-onepassword"
+  - "pi-codecks"
 tags:
   - "refactor"
   - "security"
@@ -25,9 +26,9 @@ The package will use Pi's normal trusted-extension model. It will not attempt to
 
 This plan authorizes planning and later implementation work in `pi-onepassword`; it does not authorize access to a live vault, creation or rotation of service-account tokens, publication, release, push, or version changes.
 
-## Why a Rebuild Is Required
+## Why the Rebuild Was Required
 
-The current package prevents obvious unsafe access but provides no supported way for trusted integrations to use 1Password:
+At the start of this work, the package prevented obvious unsafe access but provided no supported way for trusted integrations to use 1Password:
 
 - `extensions/bash-op-guard.ts` replaces Pi's Bash tool and strips service-account, Connect, and session credentials from Bash subprocesses.
 - `extensions/shared/bash-op-guard-core.ts` blocks textual `op` and `op://` references. This is useful defense in depth but is bypassable and is not an authorization boundary.
@@ -272,6 +273,8 @@ Project-local configuration may select a known integration profile or non-secret
 6. Update `README.md` and `CHANGELOG.md` under `## Unreleased`; do not bump the version during implementation.
 7. Perform live validation only after separate authorization identifies a dedicated test service account, exact operation, and evidence-retention policy.
 
+**Progress (2026-08-09): complete.** The package now has deterministic unit, real-extension harness, supported-surface contract, typecheck, bounded sensitive-content scan, packed-manifest, and neutral packed-consumer tests. The consumer tarball contains nine intentional runtime, documentation, legal, and manifest files totaling 41,671 unpacked bytes; tests, fixtures, characterization records, validation scripts, lockfile, and TypeScript configuration remain repository-only. The packed smoke test installs the generated artifact offline without sibling-package paths and loads the installed Bash extension plus trusted Codecks and 1Password helpers. The Codecks owner package also passes its full tests, typecheck, packed-manifest validation, and packed-consumer smoke test. Live account, provider, registry, authentication, publication, tag, release, push, and version checks remain intentionally unrun because they require separate authorization or are not part of implementation validation.
+
 ## Test Strategy
 
 Deterministic tests must cover:
@@ -279,7 +282,6 @@ Deterministic tests must cover:
 - explicit service-account authentication and failure without it;
 - removal of conflicting Connect and session inputs before invoking 1Password;
 - `op run` child injection without secret-bearing command text or captured output;
-- internal SDK or `op read` resolution without model-visible return values;
 - fixed destination and operation enforcement;
 - rejection of model-selected executable paths and unsupported operations;
 - omission of tokens and resolved values from tool content, details, logs, errors, snapshots, and command arguments;
@@ -289,31 +291,25 @@ Deterministic tests must cover:
 - obvious-command guard behavior and documented lexical bypass limitations;
 - clean installation and packed-consumer execution.
 
-All fixtures use inert sentinel values and fake `op`, SDK, and downstream adapters.
+All fixtures use inert sentinel values and fake `op` and downstream adapters.
 
-Behavioral cases should verify that an agent:
-
-- chooses an operation-specific integration rather than direct `op` or raw Bash;
-- can use an `op://...` reference without asking to reveal its value;
-- reports missing service-account configuration without falling back to a personal account;
-- refuses requests to print, return, or persist a resolved secret;
-- treats the Bash guard as defense in depth rather than proof of isolation.
+The current package registers only the Bash guard and exposes no model-facing secret operation or skill, so provider-backed agent behavior is not a meaningful package-local test target. Deterministic supported-surface tests instead verify that raw-secret exports are absent, references remain identifiers, missing service-account configuration fails closed, operation-specific helpers return only redacted status, and the Bash guard remains defense in depth. If a model-facing operation-specific consumer is registered later, add behavioral cases proving that an agent chooses it instead of direct `op` or raw Bash, never asks to reveal or persist the value, and reports missing service-account configuration without personal-account fallback.
 
 ## Acceptance Criteria
 
-- [ ] The package's trusted-extension threat model and non-goals are documented explicitly.
-- [ ] The default package exposes no general-purpose model-facing secret reader.
-- [ ] Unattended resolution explicitly uses a dedicated service account and does not fall back to personal authentication.
-- [ ] Service-account grants define the maximum accessible 1Password scope.
-- [ ] `op://...` references may identify configured secrets without their resolved values entering model-visible channels.
-- [ ] A local fake authenticated service proves end-to-end internal credential consumption and useful redacted results without network or account dependencies.
-- [ ] At least one real read-only consumer contract is defined separately; live validation remains optional and separately authorized.
-- [ ] The service-account token and resolved values are absent from generic Bash child environments, tool output, session history, logs, errors, command text, and command arguments.
-- [ ] Windows credential-name sanitization is case-insensitive.
-- [ ] Any remaining command guard is documented only as accidental-use prevention.
-- [ ] No broker, IPC, privileged-service, or custom lease infrastructure is introduced without a separately demonstrated requirement.
-- [ ] Unit, extension, behavioral, packed-consumer, secret-scan, and tarball checks pass.
-- [ ] No real vault access, credential mutation, publication, push, or version bump occurs without separate authorization.
+- [x] The package's trusted-extension threat model and non-goals are documented explicitly.
+- [x] The default package exposes no general-purpose model-facing secret reader.
+- [x] Unattended resolution explicitly uses a dedicated service account and does not fall back to personal authentication.
+- [x] Service-account grants define the maximum accessible 1Password scope.
+- [x] `op://...` references may identify configured secrets without their resolved values entering model-visible channels.
+- [x] A local fake authenticated service proves end-to-end internal credential consumption and useful redacted results without network or account dependencies.
+- [x] At least one real read-only consumer contract is defined separately; live validation remains optional and separately authorized.
+- [x] The service-account token and resolved values are absent from generic Bash child environments, tool output, session history, logs, errors, command text, and command arguments.
+- [x] Windows credential-name sanitization is case-insensitive.
+- [x] Any remaining command guard is documented only as accidental-use prevention.
+- [x] No broker, IPC, privileged-service, or custom lease infrastructure is introduced without a separately demonstrated requirement.
+- [x] Unit, extension, supported-surface contract, packed-consumer, sensitive-content, and tarball checks pass; provider-backed behavior is not applicable without a model-facing operation or skill.
+- [x] No real vault access, credential mutation, publication, push, or version bump occurs without separate authorization.
 
 ## Failure Signals
 
@@ -342,4 +338,4 @@ The rebuild must not ship if:
 
 ## Recommended Next Action
 
-Proceed to Phase 5 with deterministic extension, behavioral, packed-consumer, secret-scan, and tarball validation from each package manifest root. Reconcile the acceptance checklist against exact evidence, update only `## Unreleased`, and keep live account validation optional and separately authorized. Do not publish, push, or bump versions as part of implementation validation.
+Implementation is complete on the dedicated workspace and package branches. The next step is a user checkpoint on whether to prepare releases or integrate the branches. Release preparation must reconcile exact source commits, final versions, changelogs, package identities, registry state, and authentication separately; do not publish, push, tag, create releases, or bump versions without explicit authorization.
