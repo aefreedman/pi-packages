@@ -11,12 +11,17 @@
 	- [ ] Clean up agent definitions
 - [ ] `pi-onepassword`
 	- [ ] needs refactoring and better testing/evals
-- [ ] `pi-project-management`
-	- [ ] needs some clean-up but could be published
+- [x] `pi-project-management`
+	- [x] needs some clean-up but could be published
+
+## Sunsetted
+
+- `pi-compound-game-dev`
+- `pi-skill-evals` merged into `pi-package-development`
+- `pi-wezterm-tab-notifier` merged into `pi-wezterm-tools`
 
 
 ## Ignore
 
 `pi-codex-connectors`
-`pi-compound-game-dev`
 `pi-extras`

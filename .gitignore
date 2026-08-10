@@ -40,6 +40,8 @@
 /.compound-game-dev/*
 /.pi-project-artifacts/
 /.pi/git/
+/.pi/npm/
 /.pi/pi-configurator/
+/package-lock.json
 /NUL
 .obsidian/

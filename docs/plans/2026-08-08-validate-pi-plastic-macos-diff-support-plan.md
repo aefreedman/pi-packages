@@ -2,11 +2,11 @@
 title: "Validate pi-plastic macOS Diff and Patch Support — Implementation Plan"
 status: "complete"
 packages:
-  - "pi-plastic"
+  - pi-plastic
 tags:
-  - "validation"
-  - "macos"
-  - "plastic-scm"
+  - validation
+  - macos
+  - plastic-scm
 ---
 # Validate pi-plastic macOS Diff and Patch Support — Implementation Plan
 
