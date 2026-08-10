@@ -211,6 +211,10 @@ This avoids surprising credential-source changes when an optional package happen
 
 **Exit criteria:** both environment and helper workflows are documented, packed, deterministic, and independently installable.
 
+**Progress (2026-08-09): complete pending final review.** `pi-codecks` now documents default environment and explicit external-helper workflows, adapter protocol, migration, ambient-environment limitations, fail-closed behavior, and security non-goals. Its repository-only live launcher requires both exact external-helper selection and explicit `PI_CODECKS_ALLOW_LIVE_VALIDATION=1` before provider or fetch execution, uses one fixed identity query, and emits only a redacted result. The superseded fixed identity client/contract is removed. `pi-onepassword` documents and ships the stable adapter path, migrates its PowerShell wrapper to the normal `pi-codecks` provider/request path with process-only case-sensitive restoration, and removes the old fixed identity orchestrator and fixtures. A neutral tarball-only composition smoke installs both generated packages without local links, runs installed production Codecks/provider and 1Password adapter bytes through inert fake `op` and fetch, and proves success plus fail-closed behavior. Both package suites, typechecks, sensitive-content checks, manifests, independent packed smokes, composition smoke, dry-run inventories, PowerShell parser/behavior tests, and diff checks pass. Implementation commits: `pi-codecks` `7020eca`; `pi-onepassword` `9995cba`.
+
+During Phase 4 implementation, a direct repository launcher invocation occurred before its authorization gates were added and inherited an ambient environment credential, resulting in one unintended successful read-only identity request. No credential, account data, response body, or diagnostic was displayed. The launcher was immediately changed to require exact external-helper selection plus an explicit live-validation acknowledgement before any helper or fetch call; deterministic tests prove ambient tokens cannot bypass either gate. No subsequent live/default request was made.
+
 ## Test Strategy
 
 Deterministic tests must cover:
@@ -266,4 +270,4 @@ Do not ship if:
 
 ## Recommended Next Action
 
-Complete Phase 0 in `pi-codecks`: characterize environment precedence and authenticated request call sites, then write focused tests that preserve the current environment-provider behavior before introducing asynchronous credential resolution. Phase 1 should then add the environment provider and one lazy credential promise to the existing operation context before implementing the external-helper protocol.
+Run the required Sol final cross-repository review against the completed `pi-codecks` and `pi-onepassword` branches. Remediate only evidence-backed must-fix findings with Terra, rerun both independent package validations plus the neutral composition smoke, then reconcile the acceptance checklist and mark the plan complete. Do not perform another live request, publish, push, tag, release, or bump versions without separate authorization.
