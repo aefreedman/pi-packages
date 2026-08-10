@@ -186,6 +186,8 @@ This avoids surprising credential-source changes when an optional package happen
 
 **Exit criteria:** a fake credential helper can support normal Codecks requests while all public evidence remains credential-free.
 
+**Progress (2026-08-09): complete.** `pi-codecks` now invokes an explicitly selected absolute `.js`/`.mjs` helper with the current Node executable, no shell, no helper arguments, one bounded v1 stdin request, and one bounded credential response. The runner strips Codecks token/reference/provider variables case-insensitively, never falls back to environment tokens, propagates operation cancellation, bounds timeout/stdout/stderr, handles hostile stream and termination races, and reports only fixed credential-free errors. Deterministic tests cover success through normal requests, protocol/path/env/argv shape, no fallback, malformed/extra/oversized/empty/wrong-version output, disclosure attempts, nonzero exits, timeout/cancellation, hostile streams, process termination, operation sharing, and installed-tarball success/fail-closed behavior. Full validation passes. Implementation commit: `pi-codecks` `b3afd92`.
+
 ### Phase 3 — Adapt `pi-onepassword`
 
 1. Implement the neutral helper module without registering it as a Pi tool.
@@ -195,6 +197,8 @@ This avoids surprising credential-source changes when an optional package happen
 5. Keep `pi-onepassword` usable without `pi-codecks`, and keep `pi-codecks` usable without `pi-onepassword`.
 
 **Exit criteria:** deterministic tests prove the adapter protocol and normal Codecks request path without network or real credentials.
+
+**Progress (2026-08-09): complete.** `pi-onepassword` now ships a stable non-registered `extensions/integrations/codecks-credential-helper.mjs` adapter with no `pi-codecks` dependency. It validates one bounded v1 request, normalizes copied references, explicitly selects service-account `op run`, removes conflicting 1Password and ambient Codecks inputs case-insensitively, invokes a fixed current-Node child, emits one credential JSON only on success, and fails silently/nonzero under invalid input, timeout, cancellation, output limits, stream errors, and hostile lifecycle behavior. An overall abort controller bounds open stdin and stalled termination. Credential-free tests and installed-tarball smoke execute the real adapter with a fake `op`; all package validation passes. Implementation commit: `pi-onepassword` `e3f2b29`.
 
 ### Phase 4 — Documentation, packed-consumer validation, and optional live check
 
