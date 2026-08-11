@@ -363,15 +363,17 @@ This live result verifies the simplified runtime path without `pi-onepassword` i
 
 Release preparation completed after the implementation and live validation:
 
-- `pi-codecks` was prepared as `0.10.0`; release commit `9ce0ef8` and validation correction commit `9e77d9e` include a coherent net changelog, deterministic credential-environment isolation, clean packed-consumer dependency resolution, and exclusion of maintainer-only release procedure from the npm artifact.
-- `pi-onepassword` was prepared as first-publication candidate `0.2.0`; release commit `07fc739` and public-install metadata correction `3e6bef6` include a coherent initial-publication changelog with no intermediate Codecks adapter history.
+- `pi-codecks` was prepared as `0.10.0`; the final squash-merged release commit `4118b20` includes a coherent net changelog, deterministic credential-environment isolation, declared runtime dependency resolution, cache-independent packed-consumer validation, and exclusion of maintainer-only release procedure from the npm artifact.
+- `pi-onepassword` was prepared as `0.2.0`; release commit `07fc739` and public-install metadata correction `3e6bef6` include a coherent release changelog with no intermediate Codecks adapter history.
 - Both candidates passed package-local tests, typecheck, clean install, packed-manifest validation, packed smoke, dry-run inventory, and applicable sensitive-content/repository scans at their exact candidate commits.
-- `pi-codecks` packs 26 consumer-purpose files and now declares its runtime `typebox` import as a runtime dependency; its packed smoke installs the tarball without local dependency injection.
+- `pi-codecks` packs 26 consumer-purpose files and now declares its runtime `typebox` import as a runtime dependency; its network-free packed smoke supplies the exact locked TypeBox tarball and verifies npm installs and resolves it from the candidate's dependency metadata.
 - `pi-onepassword` packs eight consumer-purpose files and contains no Codecks-specific adapter or launcher.
 
-Both refactor branches were fast-forwarded into each package's local `main`. The refactor and superseded local work branches were deleted after ancestry-safe integration. The package repositories are clean. No push, npm publication, tag, GitHub release, or live publication authentication occurred.
+Both refactor branches were integrated into each package's local `main`. The refactor and superseded local work branches were deleted after ancestry-safe integration. `pi-onepassword` main commit `3e6bef6` was pushed directly and matches `origin/main`; by user decision, it will not be published to npm in this release cycle.
 
-Remaining publication prerequisites are external and separately authorized: push the exact local `main` commits, bootstrap the first public `pi-onepassword` npm publication with the account's required manual authentication, verify registry `gitHead`, configure its trusted publisher/release workflow for later releases, and publish `pi-codecks` through its existing authorized release path.
+`pi-codecks` required a protected pull request. PR #19 passed Node 20/22/24 tests and public-package validation, then squash-merged as `4118b20`. The exact merged main commit passed protected live integration and public CI. Annotated tag `v0.10.0` and the matching GitHub Release triggered the trusted-publishing workflow, which passed all release validation and published `@aefree/pi-codecks@0.10.0` with provenance. npm `gitHead`, the dereferenced tag, GitHub Release target, and local/remote main all resolve to `4118b200144886b9e18b00bcedae9274cc31d648`.
+
+No npm publication, tag, or GitHub Release was created for `pi-onepassword`. Both package repositories are clean and synchronized with their remotes.
 
 ## Relationship to the Previous Plan
 
