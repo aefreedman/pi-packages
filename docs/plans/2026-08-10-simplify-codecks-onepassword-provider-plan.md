@@ -369,11 +369,11 @@ Release preparation completed after the implementation and live validation:
 - `pi-codecks` packs 26 consumer-purpose files and now declares its runtime `typebox` import as a runtime dependency; its network-free packed smoke supplies the exact locked TypeBox tarball and verifies npm installs and resolves it from the candidate's dependency metadata.
 - `pi-onepassword` packs eight consumer-purpose files and contains no Codecks-specific adapter or launcher.
 
-Both refactor branches were integrated into each package's local `main`. The refactor and superseded local work branches were deleted after ancestry-safe integration. `pi-onepassword` main commit `3e6bef6` was pushed directly and matches `origin/main`; by user decision, it will not be published to npm in this release cycle.
+Both refactor branches were integrated into each package's local `main`. The refactor and superseded local work branches were deleted after ancestry-safe integration. `pi-onepassword` main commit `3e6bef6` was pushed directly and matches `origin/main`; annotated tag and GitHub Release `v0.2.0` target that exact commit. By user decision, it was released on GitHub but not published to npm.
 
 `pi-codecks` required a protected pull request. PR #19 passed Node 20/22/24 tests and public-package validation, then squash-merged as `4118b20`. The exact merged main commit passed protected live integration and public CI. Annotated tag `v0.10.0` and the matching GitHub Release triggered the trusted-publishing workflow, which passed all release validation and published `@aefree/pi-codecks@0.10.0` with provenance. npm `gitHead`, the dereferenced tag, GitHub Release target, and local/remote main all resolve to `4118b200144886b9e18b00bcedae9274cc31d648`.
 
-No npm publication, tag, or GitHub Release was created for `pi-onepassword`. Both package repositories are clean and synchronized with their remotes.
+No npm publication was attempted for `pi-onepassword`. Both package repositories are clean and synchronized with their remotes.
 
 ## Relationship to the Previous Plan
 
