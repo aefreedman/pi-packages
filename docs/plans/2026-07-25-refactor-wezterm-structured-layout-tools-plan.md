@@ -1,10 +1,10 @@
 ---
-title: "Refactor WezTerm Tools to Structured Layout Inputs"
-status: "pending"
+title: Refactor WezTerm Tools to Structured Layout Inputs
+status: pending
 packages:
-  - "- pi-wezterm-tools"
+  - pi-wezterm-tools
 tags:
-  - "refactor"
+  - refactor
 ---
 # Refactor WezTerm Tools to Structured Layout Inputs
 
