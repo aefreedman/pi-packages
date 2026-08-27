@@ -1,6 +1,6 @@
 ---
 title: "Package Prerequisite Executable Diagnostics"
-status: proposed
+status: implemented
 packages:
   - pi-file-discovery
   - pi-plastic
@@ -80,40 +80,40 @@ Implementation uses one top-level asynchronous subagent workflow with two parall
 
 ### Worker requirements
 
-- [ ] Before editing, each worker confirms its exact repository root, clean/expected status, current branch, and creates or checks out the named feature branch without discarding pre-existing work.
-- [ ] Each worker reads the package manifest and applicable package guidance, then implements only its assigned lane.
-- [ ] Each worker reuses the package's authoritative executable resolver; warning checks must not become a second resolution policy.
-- [ ] Each worker uses atomic commits: each commit must represent one coherent implementation, test, or documentation change and leave the repository in an internally consistent state. Do not mix unrelated cleanup or version changes.
-- [ ] Each worker runs focused tests while iterating, then the package's full declared validation and packaging checks from its manifest root.
-- [ ] Each worker returns a durable handoff and does not merge, push, publish, or modify this coordination plan.
+- [x] Before editing, each worker confirms its exact repository root, clean/expected status, current branch, and creates or checks out the named feature branch without discarding pre-existing work.
+- [x] Each worker reads the package manifest and applicable package guidance, then implements only its assigned lane.
+- [x] Each worker reuses the package's authoritative executable resolver; warning checks must not become a second resolution policy.
+- [x] Each worker uses atomic commits: each commit must represent one coherent implementation, test, or documentation change and leave the repository in an internally consistent state. Do not mix unrelated cleanup or version changes.
+- [x] Each worker runs focused tests while iterating, then the package's full declared validation and packaging checks from its manifest root.
+- [x] Each worker returns a durable handoff and does not merge, push, publish, or modify this coordination plan.
 
 ### Coordinator gates
 
-- [ ] Record both lane branch names, starting revisions, and repository statuses before launching mutation-capable workers.
-- [ ] Launch both writers in one parallel subagent workflow with distinct lane prompts and explicit `cwd` values.
-- [ ] Update only this plan's progress after reviewing worker handoffs and repository evidence.
-- [ ] Run at most one justified fresh read-only review across both final package candidates; route each accepted finding back to the sole writer for the affected package.
-- [ ] Verify each package branch is clean, commits are atomic and scoped, required validation passes, and no version/release change occurred.
-- [ ] Integrate each accepted package branch only by a verified fast-forward within that package repository; do not push or publish.
-- [ ] Mark every lane terminal or blocked with a named owner and next action before closing the coordination work.
+- [x] Record both lane branch names, starting revisions, and repository statuses before launching mutation-capable workers.
+- [x] Launch both writers in one parallel subagent workflow with distinct lane prompts and explicit `cwd` values.
+- [x] Update only this plan's progress after reviewing worker handoffs and repository evidence.
+- [x] Run at most one justified fresh read-only review across both final package candidates; route each accepted finding back to the sole writer for the affected package.
+- [x] Verify each package branch is clean, commits are atomic and scoped, required validation passes, and no version/release change occurred.
+- [x] Integrate each accepted package branch only by a verified fast-forward within that package repository; do not push or publish.
+- [x] Mark every lane terminal or blocked with a named owner and next action before closing the coordination work.
 
 ## Progress tracking
 
 | Lane | State | Branch | Implementation commits | Validation | Review | Integration |
 | --- | --- | --- | --- | --- | --- | --- |
-| File discovery | pending | `feature/prerequisite-executable-warning` | pending | pending | pending | pending |
-| Plastic patch backend | pending | `feature/prerequisite-executable-warning` | pending | pending | pending | pending |
+| File discovery | complete | `feature/prerequisite-executable-warning` | `c2a93ef` | `npm test`; `git diff --check`; privacy scan; `npm pack --dry-run` passed | coordinator diff review passed | fast-forwarded to local `main`; feature branch retained |
+| Plastic patch backend | complete | `feature/prerequisite-executable-warning` | `5518dc0` | `npm test`; `git diff --check`; privacy scan; `npm pack --dry-run` passed | coordinator diff review passed | fast-forwarded to local `main`; feature branch retained |
 
 Allowed states are `pending`, `in progress`, `blocked`, and `complete`. The coordinator updates this table from repository evidence, not worker assertion alone.
 
 ## Phase 0 — Prerequisite and notification inventory
 
-- [ ] Inspect each package's existing executable-resolution helper and tests; reuse the same precedence and validation rules for startup diagnostics rather than creating a second resolver.
-- [ ] Confirm which executable is truly required on each supported platform and when an environment variable is required versus an optional override of valid PATH resolution.
-- [ ] Surface warnings from `session_start` with `ctx.ui.notify(..., "warning")` only when `ctx.hasUI`; do not use `sendMessage` or inject model context.
-- [ ] Define process-scoped deduplication that survives session replacement/reload, while allowing a later Pi process to re-evaluate corrected configuration.
-- [ ] Confirm every named environment variable and installation prerequisite is public and documented.
-- [ ] Define privacy-safe warning text that names the setting and required executable without printing the configured absolute path.
+- [x] Inspect each package's existing executable-resolution helper and tests; reuse the same precedence and validation rules for startup diagnostics rather than creating a second resolver.
+- [x] Confirm which executable is truly required on each supported platform and when an environment variable is required versus an optional override of valid PATH resolution.
+- [x] Surface warnings from `session_start` with `ctx.ui.notify(..., "warning")` only when `ctx.hasUI`; do not use `sendMessage` or inject model context.
+- [x] Define process-scoped deduplication that survives session replacement/reload, while allowing a later Pi process to re-evaluate corrected configuration.
+- [x] Confirm every named environment variable and installation prerequisite is public and documented.
+- [x] Define privacy-safe warning text that names the setting and required executable without printing the configured absolute path.
 
 **Gate:** each package has one authoritative executable-resolution policy and a UI-only, process-deduplicated warning seam; no structured result-contract work remains.
 
@@ -121,13 +121,13 @@ Allowed states are `pending`, `in progress`, `blocked`, and `complete`. The coor
 
 Target package: `pi-file-discovery`.
 
-- [ ] Preserve explicit `PI_FILE_DISCOVERY_RG_PATH` as the highest-precedence trusted override.
-- [ ] Verify the existing PATH and package-approved Pi/runtime executable discovery paths with non-shell process checks.
-- [ ] When no usable trusted `rg` is available, emit one runtime-scoped startup/capability warning with the exact environment-variable remedy; do not repeat it for every search.
-- [ ] When an explicit override is present but missing, non-executable, or unsuitable, warn with the corrective action without dumping the full local path.
-- [ ] Keep the existing `discover_candidate_files` fail-closed tool-time error when no executable exists; do not add a new result contract.
+- [x] Preserve explicit `PI_FILE_DISCOVERY_RG_PATH` as the highest-precedence trusted override.
+- [x] Verify the existing PATH and package-approved Pi/runtime executable discovery paths with non-shell process checks.
+- [x] When no usable trusted `rg` is available, emit one runtime-scoped startup/capability warning with the exact environment-variable remedy; do not repeat it for every search.
+- [x] When an explicit override is present but missing, non-executable, or unsuitable, warn with the corrective action without dumping the full local path.
+- [x] Keep the existing `discover_candidate_files` fail-closed tool-time error when no executable exists; do not add a new result contract.
 - [x] Keep the existing TypeBox schema bounds for `maxExcerptsPerCandidate` (`1..5`); Pi exposes those bounds before invocation and the package validator already states the accepted range. No additional schema work is required.
-- [ ] Add deterministic tests for override precedence, invalid override, PATH resolution, unavailable executable, one-time warning behavior, and capability diagnostics.
+- [x] Add deterministic tests for override precedence, invalid override, PATH resolution, unavailable executable, one-time warning behavior, and capability diagnostics.
 
 **Gate:** a fresh Pi runtime reports one actionable warning instead of repeated opaque search failures, while valid installations retain current behavior and no path/private data is exposed.
 
@@ -135,12 +135,12 @@ Target package: `pi-file-discovery`.
 
 Target package: `pi-plastic`.
 
-- [ ] Inventory the patch executable resolution order, including `PI_PLASTIC_PATCH_EXECUTABLE`, supported fallback behavior, and platform contracts.
-- [ ] Emit one process-scoped startup warning when an explicit patch override is invalid, or when the current platform has no safe documented default and `PI_PLASTIC_PATCH_EXECUTABLE` is therefore required but unset. Remain silent when the established fallback resolves a valid backend.
-- [ ] Preserve the existing actionable `plastic_patch` tool-time error when no safe backend is available; improve its prose only if the startup-warning work reveals a concrete gap.
-- [ ] Keep ordinary status and text-diff operations usable when optional patch generation is unavailable.
+- [x] Inventory the patch executable resolution order, including `PI_PLASTIC_PATCH_EXECUTABLE`, supported fallback behavior, and platform contracts.
+- [x] Emit one process-scoped startup warning when an explicit patch override is invalid, or when the current platform has no safe documented default and `PI_PLASTIC_PATCH_EXECUTABLE` is therefore required but unset. Remain silent when the established fallback resolves a valid backend.
+- [x] Preserve the existing actionable `plastic_patch` tool-time error when no safe backend is available; improve its prose only if the startup-warning work reveals a concrete gap.
+- [x] Keep ordinary status and text-diff operations usable when optional patch generation is unavailable.
 - [x] Retain the existing `plastic_diffRevisions` schema, runtime guard, README, and skill guidance: it requires two file-qualified revisions, while workspace-vs-revision uses `plastic_diffFile`. No additional routing-doc change is required.
-- [ ] Add tests for override validation, fallback selection, warning deduplication, no-backend behavior, and preservation of the existing diff-routing contract.
+- [x] Add tests for override validation, fallback selection, warning deduplication, no-backend behavior, and preservation of the existing diff-routing contract.
 
 **Gate:** a missing required patch executable setting is visible before an agent attempts `plastic_patch`, without breaking unrelated Plastic workflows or broadening merge/checkin scope.
 
@@ -148,20 +148,20 @@ Target package: `pi-plastic`.
 
 These checks are performed independently in each package lane and recorded in the progress table before integration.
 
-- [ ] Update public README/skill/tool guidance for each selected package with prerequisite setup, one-time diagnostic meaning, and preferred recovery paths.
-- [ ] Use generic examples such as `<absolute-path-to-rg>`; do not publish a developer's local path or account data.
-- [ ] Add focused unit/integration tests in each affected package, then run each package's full declared validation suite from its own repository root.
-- [ ] Run `git diff --check`, secret/private-path review, and `npm pack --dry-run` for every changed package.
-- [ ] Use at most one justified read-only review of the final public diff; resolve accepted findings and rerun affected validation.
-- [ ] Add concise `## Unreleased` changelog entries only when implementation is authorized; do not bump versions.
+- [x] Update public README/skill/tool guidance for each selected package with prerequisite setup, one-time diagnostic meaning, and preferred recovery paths.
+- [x] Use generic examples such as `<absolute-path-to-rg>`; do not publish a developer's local path or account data.
+- [x] Add focused unit/integration tests in each affected package, then run each package's full declared validation suite from its own repository root.
+- [x] Run `git diff --check`, secret/private-path review, and `npm pack --dry-run` for every changed package.
+- [x] Use at most one justified read-only review of the final public diff; resolve accepted findings and rerun affected validation.
+- [x] Add concise `## Unreleased` changelog entries only when implementation is authorized; do not bump versions.
 
 ## Acceptance criteria
 
-- [ ] File discovery emits at most one actionable runtime diagnostic when no trusted `rg` can be resolved, and valid configured/PATH resolution remains silent.
-- [ ] Plastic reports invalid/missing patch-backend configuration without blocking unrelated read-only Plastic tools.
+- [x] File discovery emits at most one actionable runtime diagnostic when no trusted `rg` can be resolved, and valid configured/PATH resolution remains silent.
+- [x] Plastic reports invalid/missing patch-backend configuration without blocking unrelated read-only Plastic tools.
 - [x] Existing TypeBox bounds and Plastic schema/runtime/skill guidance prevent the known file-discovery excerpt-limit and diff-routing misuse cases; preserve them with regression coverage.
-- [ ] All new diagnostics are public-safe, bounded, deduplicated, and platform-tested where applicable.
-- [ ] Affected package tests, privacy review, and dry-run package inspection pass.
+- [x] All new diagnostics are public-safe, bounded, deduplicated, and platform-tested where applicable.
+- [x] Affected package tests, privacy review, and dry-run package inspection pass.
 
 ## Risks and stop conditions
 
