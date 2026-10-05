@@ -1,0 +1,1 @@
+- Agents often get tripped up by Unity serialization. Old assets will receive new field or lose remove fields on the _next_ reserialization if the underlying class changes. This can cause unrelated changes in asset files to appear because of a later change that
