@@ -16,6 +16,7 @@
 /pi-unity-docs/
 /pi-markdown-utility/
 /pi-onepassword/
+/pi-openai-guidance/
 /pi-safety-rails/
 /pi-plastic/
 /pi-project-management/
@@ -26,6 +27,7 @@
 /pi-wezterm-tools/
 /pi-package-references/
 /pi-package-development/
+/pi-resume-recent/
 
 # Local-only coordination data
 /archive/
@@ -34,6 +36,7 @@
 /docs/Plans.base
 
 # Local/generated files
+/worktrees/
 *.log
 *.tmp
 *.code-workspace

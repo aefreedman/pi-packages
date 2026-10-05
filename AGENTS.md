@@ -31,6 +31,13 @@ Before creating or updating a child package repo for public release:
 - Run package validation from each child repository's own manifest root (`package.json` or `Cargo.toml`).
 - Repository-local task branches, commits, and verified fast-forward integration are allowed only for the owned child repository. Pushes, cross-lane or non-fast-forward merges, releases, publication, and version changes require separate authorization.
 
+## Pi Compatibility
+
+- Target the latest stable Pi release; older Pi versions are not a supported or used baseline.
+- Keep Pi development dependencies, lockfiles, test fixtures, smoke tests, and eval version checks aligned with the latest stable release where they select the runtime or SDK being validated.
+- Treat stale Pi validation pins as maintenance work to fix, not optional compatibility coverage. Historical regression fixtures may retain old version data when that history is the subject of the test.
+- Do not add backward-compatibility paths or an older-version test matrix unless explicitly requested.
+
 ## Version and Changelog Management
 
 - Do not bump package versions for every implementation commit or corrective iteration.
@@ -41,6 +48,7 @@ Before creating or updating a child package repo for public release:
 ## Workspace Documentation
 
 - Shared plans, research notes, and workspace-level docs belong under `docs/`.
+- Prefix new workspace artifact filenames (plans, research notes, contracts, checkpoints, handoffs, and review reports) with their creation date as `YYYY-MM-DD-`. Preserve canonical package filenames such as `README.md`, `CHANGELOG.md`, `AGENTS.md`, and `SKILL.md`; keep cross-references current when renaming artifacts.
 - Child package `docs/` folders are only for public, package-facing documentation that is safe to publish and intentionally part of that package.
 
 ## Naming Defaults
