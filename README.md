@@ -12,6 +12,23 @@ Each `pi-*` child directory is an independent Git repository. Child repositories
 - `.pi/extensions/` — project-local Pi extensions intended to be shared with this workspace.
 - `tools/` — coordination utilities.
 
+## Pi Validation Baseline
+
+Each child package owns its exact Pi development versions in `package.json`; its lockfile preserves reproducible installs. Tests, smoke consumers, and evals derive their expected runtime from that manifest, not duplicated version literals. Consumer peer dependencies are a separate contract.
+
+```bash
+# Offline manifest/lock consistency; optionally check package-local installations.
+node tools/check-pi-validation-baseline.mjs --installed
+
+# Explicit release-review gate against the public npm latest-stable tags.
+node tools/check-pi-validation-baseline.mjs --latest --installed
+
+# Check the coordination utility itself without network access.
+node --test tools/check-pi-validation-baseline.test.mjs
+```
+
+The checker does not update dependencies. Refresh manifests and lockfiles deliberately, then run each affected package's focused validation from its own root. Normal tests must not fetch or install a floating `latest` runtime. Updating validation dependencies alone does not require package releases.
+
 ## Local-Only Material
 
 The following paths are intentionally ignored and must remain local:

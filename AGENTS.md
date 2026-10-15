@@ -34,8 +34,10 @@ Before creating or updating a child package repo for public release:
 ## Pi Compatibility
 
 - Target the latest stable Pi release; older Pi versions are not a supported or used baseline.
-- Keep Pi development dependencies, lockfiles, test fixtures, smoke tests, and eval version checks aligned with the latest stable release where they select the runtime or SDK being validated.
-- Treat stale Pi validation pins as maintenance work to fix, not optional compatibility coverage. Historical regression fixtures may retain old version data when that history is the subject of the test.
+- Each child package's `package.json` development dependencies own its exact Pi validation versions; lockfiles preserve reproducible installations. Ordinary tests and scripts must not install a floating `latest` runtime.
+- Derive host assertions, smoke-test install selectors, and eval runtime checks from the owning package's development dependencies rather than repeating version literals in code or configuration. Still fail when the installed runtime differs from the declared version; manifest-derived checks alone do not prove latest-stable validation.
+- Run `node tools/check-pi-validation-baseline.mjs --latest` explicitly when reviewing a Pi release or refreshing validation dependencies. Its public npm registry check fails closed and does not modify files. Use the default offline check for manifest/lock consistency; add `--installed` to verify package-local installations.
+- Refresh package manifests and lockfiles deliberately when adopting the latest stable baseline. Dependency refreshes do not themselves require package version bumps or releases. Historical regression fixtures may retain old version data when that history is the subject of the test.
 - Do not add backward-compatibility paths or an older-version test matrix unless explicitly requested.
 
 ## Version and Changelog Management
