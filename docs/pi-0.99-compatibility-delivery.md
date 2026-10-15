@@ -9,7 +9,7 @@ tags:
 
 Initially recorded 2026-09-29 against installed Pi 0.99.1. The early compatibility and maintenance sections preserve their historical, pre-release state. Private-package integration and the subsequent public releases are recorded below. The separately authorized Configurator push and checkout cleanup are also recorded below.
 
-Future improvements are tracked separately in the [native discovery migration plan](plans/2026-09-29-pi-native-discovery-plan.md) and [structured tool output follow-up](plans/2026-09-29-pi-0.99-followup-plan.md). Neither migration is implemented by the maintenance below.
+Future improvements are tracked separately in the [native discovery migration plan](plans/261013-tool-search-update/2026-09-29-pi-native-discovery-plan.md) and [structured tool output follow-up](plans/2026-09-29-pi-0.99-followup-plan.md). Neither migration is implemented by the maintenance below.
 
 ## Required work delivered
 

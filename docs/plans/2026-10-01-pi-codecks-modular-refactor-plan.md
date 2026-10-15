@@ -253,5 +253,5 @@ Future parallel structured-output workers may own separate domains. The integrat
 
 - [Structured domain-tool output and Codecks rollout](2026-09-29-pi-0.99-followup-plan.md)
 - [Codecks SDK/API improvements](2026-09-28-pi-codecks-sdk-api-improvements-plan.md) — broader API work stays separate
-- [Native discovery migration](2026-09-29-pi-native-discovery-plan.md) — activation behavior is preserved here
+- [Native discovery migration](261013-tool-search-update/2026-09-29-pi-native-discovery-plan.md) — activation behavior is preserved here
 - [Safety Rails structured-output follow-up](2026-09-30-pi-safety-rails-structured-output-plan.md) — no implementation dependency

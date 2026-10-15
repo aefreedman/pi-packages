@@ -17,7 +17,9 @@ packages:
 
 Replace `codecks_tool_search` and `plastic_tool_search` with Pi's native `tool_search`. Preserve useful domain guidance, profile lifecycle, and execution validation while removing duplicate discovery and activation machinery. Native codemode should support sequential chains and independent reads without repeatedly exposing every schema.
 
-This is a separate planned implementation. The current compatibility maintenance work does not change discovery, exposure, or native eval conditions. Existing eval guard omissions were corrected in maintenance commits Codecks `da4bddf` and Plastic `69278b7`; preserve those fixes when implementing this plan. See the [compatibility delivery record](../pi-0.99-compatibility-delivery.md) and [remaining structured-output follow-up](2026-09-29-pi-0.99-followup-plan.md).
+This is a separate planned implementation. The current compatibility maintenance work does not change discovery, exposure, or native eval conditions. Existing eval guard omissions were corrected in maintenance commits Codecks `da4bddf` and Plastic `69278b7`; preserve those fixes when implementing this plan. See the [compatibility delivery record](../../pi-0.99-compatibility-delivery.md) and [remaining structured-output follow-up](../2026-09-29-pi-0.99-followup-plan.md).
+
+Reorganized 2026-10-13 under the tool-search update workstream. See [Pi 1.2.0 native namespace coverage notes](2026-10-13-native-tool-namespace-coverage.md) for current API additions and proposed coverage; these notes do not authorize implementation or replace the historical host evidence below.
 
 Research baseline: installed Pi 0.99.1, 2026-09-29. Revalidate these contracts against the latest stable Pi at implementation time. Source inspection supports the design; real-host tests have not yet established integration acceptance.
 
