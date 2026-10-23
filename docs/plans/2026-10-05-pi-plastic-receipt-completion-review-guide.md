@@ -5,13 +5,21 @@ tags: [pi-plastic, structured-output, validation, handoff]
 ---
 # Receipt completion — review guide
 
-## Delivery boundary
+## Original delivery boundary (before authorized integration)
 
 Owned package branch: `pi-plastic/feature/closeout-receipts`, clean final HEAD `6a569be7c16f5b2a49da68d384e96cb4dc908b57`. Main unchanged at `7692a4b5784152f101584a524453ad01a00bca62`. Package0.7.6 and SDK/tui1.0.2 unchanged. No push, integration, package/global/dependency change, release or publication.
 
 All27 core registrations have producer-owned closed output schemas and direct native execution; zero generic core adapters remain. The28th registration is the discovery/activation loader and intentionally has no receipt schema. Registry vocabulary/order/activation/aliases remain tested. Removing generic core.execute/rawResult fallback means missing native owners fail explicitly rather than borrowing formatted presentation as facts.
 
 This is completion of the approved adapter work and narrow receipt-evidence profiles, **not** proof that every requested backend effect occurred, every merge/conflict profile is supported, or a package release is authorized. Preserve all failed scenarios alongside earlier positive effects.
+
+## Authorized integration and push — 2026-10-05
+
+User explicitly authorized integration into main and push for local Git-based testing. Parent fetched origin/main, verified both local and remote ancestry, then fast-forwarded local main to reviewed final HEAD `6a569be7c16f5b2a49da68d384e96cb4dc908b57`. Full/type tests and450 synthetic SDK-host turns passed again on main; logs retained privately as `pi-plastic-main-integration-{full,host}.log`.
+
+Pushed only `refs/heads/main` to `origin` (`aefreedman/pi-plastic`), without force. Remote main previously ended at `d0dc11149e658076f857da108c89a8844291153e`; the52 published commits include38 earlier local-main refactor/receipt commits plus14 feature commits. Parent inspected the earlier range. Exact remote-main hash independently confirmed with ls-remote; local main is clean and synchronized. Feature branch retained; other worktrees untouched.
+
+GitHub reported that three required checks were expected and the push bypassed those rule violations. Local gates are not remote-CI completion evidence. GitHub also reported one moderate Dependabot alert; its cause was not inspected or resolved by this push, despite the earlier local npm audit reporting0. No repository-rule changes, force-push, version bump, npm publication or release were performed. Workspace docs/instruction edits remain separate from the child-package push.
 
 ## Final validation
 
@@ -116,6 +124,6 @@ Distinct final inspections after both latest failures verify exact original sele
 - General shelf conflict resolution: no sourced safe noninteractive policy; preserve fail/uncertain receipts, do not force a choice.
 - Review requested-state transition: backend command completion observed, requested Reviewed state not proved. No inferred no-op, cause, absence, eventual consistency or retry requirement.
 - Other rich merges, alias equivalence, source-link/head/exclusive/global/Xlink/cross-platform/provider/RPC/rollback remain outside the accepted proof.
-- Release readiness is not established merely by27schemas, tests or review. Integration/push/release/publication and more fresh/broad reviews require a user checkpoint.
+- Release readiness is not established merely by27schemas, tests or review. Release/publication and more fresh/broad reviews still require a user checkpoint. Authorized main integration and push are recorded above.
 
-There are no remaining generic receipt adapters. The supported producer profiles and explicit unknown effects are delivered on the owned feature branch for user review.
+There are no remaining generic receipt adapters. The supported producer profiles and explicit unknown effects are now available on origin/main at6a569be for local Git-based testing; the feature branch is retained.
